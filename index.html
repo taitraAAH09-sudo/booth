@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>攤位圖規劃台 V113</title>
+<title>攤位圖規劃台 V117</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -166,7 +166,7 @@ textarea.code{width:100%;min-height:90px;font:12px/1.45 ui-monospace,Consolas,mo
 </head>
 <body>
 <header>
-  <h1>攤位圖規劃台<small>V113</small></h1>
+  <h1>攤位圖規劃台<small>V117</small></h1>
   <div id="slots" role="group" aria-label="存檔"></div><div class="hbr" aria-hidden="true"></div>
   <div class="seg" role="group" aria-label="館別" id="simSeg" hidden></div>
   <div class="seg" role="group" aria-label="樓層"><button data-floor="1F" title="1F 一樓展場">1F</button><button data-floor="4F" title="4F 雲端展場">4F</button></div>
@@ -356,7 +356,7 @@ const LIM=()=>(S.lim||{})[S.floor]||{};
 function ranges(L){const o=[];FL.areas.forEach(a=>{if(L?!L.includes(a):!S.areas[a])return;const r=FL.areaY[a],l=o[o.length-1];if(l&&Math.abs(l[1]-r[0])<E)l[1]=r[1];else o.push([...r])});
   const m=LIM();return o.map(([a,b])=>[m.t!=null?Math.max(a,m.t):a,m.b!=null?Math.min(b,m.b):b]).filter(([a,b])=>b-a>=3)}
 const unrented=()=>{const W=FL.wall,o=FL.areas.filter(a=>!S.areas[a]).map(a=>({a,x:W.x0,y:FL.areaY[a][0],w:W.x1-W.x0,d:FL.areaY[a][1]-FL.areaY[a][0]})),m=LIM();
-  if(m.t!=null)o.push({a:'',x:W.x0,y:W.y0,w:W.x1-W.x0,d:m.t-W.y0,cut:1});if(m.b!=null)o.push({a:'',x:W.x0,y:m.b,w:W.x1-W.x0,d:W.y1-m.b,cut:1});return o};
+  const OA=FL.areas.filter(a=>S.areas[a]),oy0=OA.length?FL.areaY[OA[0]][0]:W.y0,oy1=OA.length?FL.areaY[OA[OA.length-1]][1]:W.y1;if(m.t!=null&&m.t-oy0>0.5)o.push({a:'',x:W.x0,y:oy0,w:W.x1-W.x0,d:m.t-oy0,cut:1});if(m.b!=null&&oy1-m.b>0.5)o.push({a:'',x:W.x0,y:m.b,w:W.x1-W.x0,d:oy1-m.b,cut:1});return o};
 function wallCut(L){const W=FL.wall,ws=(L||B()).filter(b=>b.wall);if(!ws.length)return[];
   const C=1.5,nx=Math.ceil((W.x1-W.x0)/C),ny=Math.ceil((W.y1-W.y0)/C),bar=new Uint8Array(nx*ny),seen=new Uint8Array(nx*ny);
   unrented().forEach(u=>{for(let i=Math.max(0,Math.floor((u.x-W.x0)/C));i<nx&&W.x0+i*C<u.x+u.w;i++)for(let j=Math.max(0,Math.floor((u.y-W.y0)/C));j<ny&&W.y0+j*C<u.y+u.d;j++)bar[j*nx+i]=2});
@@ -485,9 +485,9 @@ const RQ={};function refQuality(r){const k=r.id+':'+(r.rects||[]).length;if(RQ[k
   if(n&&ovl/n>0.06)why.push(`${ovl} 組攤位互相重疊`);
   try{const F=FLB[r.venue||'N1'][r.floor],W=F.wall,out=R0.filter(q=>{const cx=q[0]+q[2]/2,cy=q[1]+q[3]/2;return cx<W.x0-1||cx>W.x1+1||cy<W.y0-1||cy>W.y1+1}).length;if(n&&out/n>0.15)why.push(`${out} 個攤位在館外`)}catch(e){}
   const cols=(r.colsB||[]).reduce((t,c)=>t+(c||[]).length,0);if(cols<4)why.push('島和走道抓不出來');
-  {const dims=R0.flatMap(q=>[q[2],q[3]]),u=r.venue==='N2'?0.5:1.5,okd=dims.filter(v=>Math.abs(v-Math.round(v/u)*u)<=0.25).length;if(r.show!=='TIMTOS'&&dims.length&&okd/dims.length<0.7)why.push('攤位尺寸對不上 3m 格（比例尺讀錯）')}
+  {const dims=R0.flatMap(q=>[q[2],q[3]]),u=r.venue==='N2'?0.5:1.5,okd=dims.filter(v=>Math.abs(v-Math.round(v/u)*u)<=0.25).length;if(!['TM','PLAS'].includes(r.show)&&dims.length&&okd/dims.length<0.7)why.push('攤位尺寸對不上 3m 格（比例尺讀錯）')}
   const wide=(r.cols||[]).filter(([a,b])=>b-a>24).length;if(wide>=2)why.push('島太寬（多半是大攤把整排連起來）');
-  const note=[],cw=(r.cols||[]).map(([a,b])=>b-a),std=cw.filter(w=>w>=5.5&&w<=9.5).length;if(cw.length&&std/cw.length<0.6)note.push('大攤多、島較寬，排的時候會切回 6m 島');const eb=(r.colsB||[]).filter(c=>!c||!c.length).length;if(eb)note.push(`${eb} 段沒讀到島`);if(ovl&&n&&ovl/n<=0.06)note.push(`${ovl} 組小重疊（L 型攤）`);if(!r.nm||!r.nm.length)note.push('沒記公司名字，重傳才能用名單自動比對');
+  const note=[],cw=(r.cols||[]).map(([a,b])=>b-a),std=cw.filter(w=>w>=5.5&&w<=9.5).length;if(cw.length&&std/cw.length<0.6)note.push(['TM','PLAS'].includes(r.show)?'大攤多、島較寬（TM／PL 照原寬排）':'大攤多、島較寬，排的時候會切回 6m 島');const eb=(r.colsB||[]).filter(c=>!c||!c.length).length;if(eb)note.push(`${eb} 段沒讀到島`);if(ovl&&n&&ovl/n<=0.06)note.push(`${ovl} 組小重疊（L 型攤）`);if(!r.nm||!r.nm.length)note.push('沒記公司名字，重傳才能用名單自動比對');
   const dup=REFS.find(o=>o!==r&&o.venue===r.venue&&o.floor===r.floor&&tplKey(o)===tplKey(r)&&(o.t||0)>(r.t||0));if(dup)why.push('同一份重複，用較新的那張');
   return RQ[k]={ok:!why.length,why,note}}
 const refUse=r=>r.use===true||(r.use!==false&&refQuality(r).ok);
@@ -536,9 +536,12 @@ function refsModal(){modal('📚 歷年攤位圖庫',refsSection());$('#mbox').c
 function applyRefOff(){if(S.gen.refAisle===false)return;const cur=S.floor;S.offAuto=S.offAuto||{};['1F','4F'].forEach(f=>{const r=refFor(f),o=(S.off||{})[f]||{v:0,h:[0,0,0]},touched=!S.offAuto[f]&&(o.h||[]).some(v=>v);
     if(!r||!r.off||touched)return;S.off[f]={v:o.v||0,h:r.off.h.slice()};S.offAuto[f]=1});setFloor(cur,true)}
 /* 舊圖的島整理成標準島：太寬的切成 6m 島＋3m 走道；舊圖沒畫到的空白也補上標準島，免得整片空著 */
-function normCols(cs,x0,x1){const r3=v=>Math.max(3,Math.round(v/3)*3),o=[];
+/* TM、PL 自己一套：這兩個展大攤多、邊長會用到 1.5m，舊圖的寬島（12～24m 的區塊）照原寬保留、以 1.5m 為單位，不切回 6m 島 */
+const M15=()=>['TM','PLAS'].includes(curShow());
+function normCols(cs,x0,x1){const m15=M15(),r3=v=>m15?Math.max(3,Math.round(v/1.5)*1.5):Math.max(3,Math.round(v/3)*3),o=[];
   cs.map(([a,b])=>[Math.max(x0,a),Math.min(x1,b)]).filter(([a,b])=>b-a>=2.5).sort((p,q)=>p[0]-q[0]).forEach(([a,b])=>{let x=a;
-    if(b-a<=9+E){o.push([a,Math.min(x1,a+r3(b-a))]);return}
+    if(b-a<=(m15?24:9)+E){o.push([a,Math.min(x1,a+r3(b-a))]);return}
+    if(m15){while(b-x>24+E){o.push([x,x+18]);x+=21}if(b-x>=3-E)o.push([x,x+r3(b-x)]);return}
     while(b-x>=15-E){o.push([x,x+6]);x+=9}const rest=b-x;if(rest<=9+E)o.push([x,x+r3(rest)]);else{o.push([x,x+6]);x+=9;if(b-x>=3-E)o.push([x,x+3*Math.floor((b-x+E)/3)])}});
   const L=o.filter(([a,b])=>b<=x1+E).sort((p,q)=>p[0]-q[0]),out=[];let prev=x0-3;
   const fill=(s,e)=>{while(e-s>=6-E){out.push([s,s+6]);s+=9}if(e-s>=3-E)out.push([s,s+3])};
@@ -587,6 +590,15 @@ function pilFit(objs,FC){if(!objs||!FC.pill||!FC.pill.length)return null;const s
     const off=(D,P)=>{let b=null;D.forEach(d=>P.forEach(p=>{const o=p-d/sc;let n=0,e=0;const hit=new Set();D.forEach(v=>{let m=1e9,k=-1;P.forEach((q,i)=>{const t=Math.abs(v/sc+o-q);if(t<m){m=t;k=i}});if(m<0.9){n++;e+=m;hit.add(k)}});const sc2=hit.size*10-e;if(!b||sc2>b.sc)b={sc:sc2,o,hit:hit.size,e:n?e/n:9}}));return b};
     const fx=off(DX,PX),fy=off(DY,PY);if(fx.hit<Math.max(4,PX.length*0.6)||fy.hit<Math.max(4,(PY.length-(FC.pilRow||[]).length)*0.6))return;const err=fx.e+fy.e+lowQ*0.5;if(!best||err<best.err)best={s:sc,ox:fx.o,oy:fy.o,err,n:g.length}});
   return best&&best.err<1.2?best:null}
+/* 隔板（PDF 上的粗黑線）：先把攤位定位好，再用同一個換算把線段搬到館內座標。貼著館牆的那幾條是牆本身，不算 */
+function placeWithWalls(list,FC,raw,V){const WL=list.filter(b=>b.kind==='wl'),B0=list.filter(b=>b.kind!=='wl'),R=V==='N2'?pdfPlanPlaceN2(B0,FC,raw):pdfPlanPlace(B0,FC);if(!R||!WL.length)return R;
+  const r=pdfRot(B0,FC.areas),P=R.filter(b=>b.kind!=='stage'&&b.w>=2);if(P.length<4)return R;
+  const lr=(xs,ys)=>{const n=xs.length,mx=xs.reduce((a,b)=>a+b,0)/n,my=ys.reduce((a,b)=>a+b,0)/n;let sxy=0,sxx=0;xs.forEach((x,i)=>{sxy+=(x-mx)*(ys[i]-my);sxx+=(x-mx)**2});const a=sxx?sxy/sxx:0;return[a,my-a*mx]};
+  const[ax,bx]=lr(P.map(b=>b.x0),P.map(b=>b.x)),[ay,by]=lr(P.map(b=>b.y0),P.map(b=>b.y)),W=FC.wall,h2=v=>Math.round(v*2)/2,T=0.3,out=[];
+  rotBs(WL,r).forEach(b=>{let x0=ax*b.x0+bx,x1=ax*b.x1+bx,y0=ay*b.y0+by,y1=ay*b.y1+by;if(x1<x0)[x0,x1]=[x1,x0];if(y1<y0)[y0,y1]=[y1,y0];const hz=x1-x0>=y1-y0;
+    if(hz){const y=h2((y0+y1)/2);x0=h2(x0);x1=h2(x1);if(x1-x0<4||y<W.y0+1||y>W.y1-1||x1<W.x0||x0>W.x1)return;out.push({kind:'stage',wl:1,name:'隔板',no:'',x:Math.max(W.x0,x0),y:rd(y-T/2),w:rd(Math.min(W.x1,x1)-Math.max(W.x0,x0)),d:T})}
+    else{const x=h2((x0+x1)/2);y0=h2(y0);y1=h2(y1);if(y1-y0<4||x<W.x0+1||x>W.x1-1||y1<W.y0||y0>W.y1)return;out.push({kind:'stage',wl:1,name:'隔板',no:'',x:rd(x-T/2),y:Math.max(W.y0,y0),w:T,d:rd(Math.min(W.y1,y1)-Math.max(W.y0,y0))})}});
+  const res=R.concat(out);res.outN=R.outN;res.off=R.off;return res}
 function pdfPlanPlaceN2(bs,FC,raw){{const r=pdfRot(bs,FC.areas),pf=!r&&raw?pilFit(raw.objs,FC):null;if(pf){const h2=v=>Math.round(v*2)/2;
     const W=FC.wall,A=bs.map(b=>{const x=h2(b.x0/pf.s+pf.ox),y=h2(b.y0/pf.s+pf.oy);return{...b,x,y,w:h2(b.x1/pf.s+pf.ox)-x,d:h2(b.y1/pf.s+pf.oy)-y}}).filter(b=>b.w>=1.4&&b.d>=1.4&&(b.kind!=='stage'||(b.w>=4&&b.d>=4&&b.w<=60&&b.d<=60)));
     /* 先只畫館內：攤位中心在牆外（東側走廊等）的先不放 */
@@ -615,10 +627,10 @@ async function refsImport(files){if(!files.length)return;toast('讀取歷年攤�
     let np=1;try{np=Math.min((await pdfjsLib.getDocument({data:buf.slice()}).promise).numPages,6)}catch(e){rep.push(`${f.name}：讀不到`);continue}
     for(let pn=1;pn<=np;pn++){let raw;try{raw=await pdfPlanRead(pdfjsLib,buf.slice(),pn)}catch(e){continue}
       const{list}=pdfPlanBooths(raw),letters={};list.forEach(b=>{if(b.no)letters[b.no[0]]=(letters[b.no[0]]||0)+1});const L=Object.keys(letters);if(!L.length){if(np===1)rep.push(`${f.name}：找不到攤位編號（南一 I～N、南二 P～S）`);continue}
-      const PN=parseRefName(f.name),WH=pdfWhere(letters),V=PN?PN.V:WH.V,F=PN?PN.F:WH.F,FC=derive(FLB[V][F],{v:0,h:[0,0,0]}),placed=V==='N2'?pdfPlanPlaceN2(list,FC,raw):pdfPlanPlace(list,FC);if(!placed){rep.push(`${f.name}：對不到主走道`);continue}snapUnit(placed,f.name);
+      const PN=parseRefName(f.name),WH=pdfWhere(letters),V=PN?PN.V:WH.V,F=PN?PN.F:WH.F,FC=derive(FLB[V][F],{v:0,h:[0,0,0]}),placed=placeWithWalls(list,FC,raw,V);if(!placed){rep.push(`${f.name}：對不到主走道`);continue}snapUnit(placed,f.name);
       const dh=aisleShift(placed,FC),FC2=derive(FLB[V][F],{v:0,h:dh}),g=refFromPlaced(placed,FC2),y=(PN&&PN.year)||(f.name.match(/20\d\d/)||[''])[0];
       const r={id:'r'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),name:f.name.replace(/\.pdf$/i,'')+(np>1?`（第 ${pn} 頁）`:''),year:y,show:showOf(f.name),off:{v:0,h:dh},venue:V,floor:F,t:Date.now(),by:myName(),n:placed.filter(b=>b.kind!=='stage').length,
-        cols:g.cols,colsB:g.colsB,cuts:g.cuts,stg:placed.filter(b=>STG_RE.test((b.name||'').replace(/\s+/g,''))).map(b=>[b.w,b.d,(b.name||'').replace(/\s+/g,'').slice(0,20)]),nm:placed.filter(b=>b.kind!=='stage').map(b=>(b.name||'').split('\n')[0].trim()),rects:placed.filter(b=>b.kind!=='stage').map(b=>[b.x,b.y,b.w,b.d].map(v=>Math.round(v*10)/10))};
+        cols:g.cols,colsB:g.colsB,cuts:g.cuts,stg:placed.filter(b=>!b.wl&&STG_RE.test((b.name||'').replace(/\s+/g,''))&&!LNG_RE.test(b.name||'')).map(b=>[b.w,b.d,(b.name||'').replace(/\s+/g,'').slice(0,20)]),lng:placed.filter(b=>!b.wl&&b.kind==='stage'&&LNG_RE.test(b.name||'')).map(b=>[b.w,b.d,(b.name||'').replace(/\s+/g,'').slice(0,20)]),nm:placed.filter(b=>b.kind!=='stage').map(b=>(b.name||'').split('\n')[0].trim()),rects:placed.filter(b=>b.kind!=='stage').map(b=>[b.x,b.y,b.w,b.d].map(v=>Math.round(v*10)/10))};
       {const old=REFS.filter(o=>o.name===r.name&&(o.venue||'N1')===r.venue&&o.floor===r.floor);for(const o of old){REFS.splice(REFS.indexOf(o),1);try{await fb('refs/'+o.id,'DELETE')}catch(e){}}if(old.length)r.replaced=old.length}
       REFS.push(r);try{await fb('refs/'+r.id,'PUT',r)}catch(e){}{const q=refQuality(r);if(!q.ok)rep.push(`⚠ ${r.name}：嚴選沒過，先不拿來排（${q.why.join('、')}）。確定要用可以在下方按「改成採用」。`)}rep.push(`✓ ${r.name}${r.replaced?'（取代舊的同名圖）':''}：${r.show?showShort(r.show)+'・':''}${VEN[V].s} ${F}${dh.some(v=>v)?`・主走道位移 ${dh.map(v=>(v>0?'+':'')+v).join('／')} m`:''}・${r.n} 個攤位・島 ${g.colsB.reduce((t,c)=>t+c.length,0)} 排・橫走道 ${g.cuts.reduce((t,c)=>t+c.length,0)} 條`)}}
   {const last=REFS[REFS.length-1];if(last)S.refV=last.venue||'N1'}refSaveLocal();Object.keys(CAPC).forEach(k=>delete CAPC[k]);renderPane();refsModal();$('#mbox h2').insertAdjacentHTML('afterend',`<div class="note ok" style="margin-top:0">${rep.map(esc).join('<br>')||'沒有讀到攤位圖'}</div>`)}
@@ -781,6 +793,10 @@ function gatherEmpty(out){const isE=b=>b.empty&&!b.name&&!b.locked&&!b.stage,isO
     if(!ch)break}}
 /* 排不滿時：把集中在角落的空攤圍起來。wall＝圍隔板（隔板外不算場租）；lounge＝改成休息區／舞台 */
 /* 舞台區大小：從歷年攤位圖學（圖上標「舞台／活動區／Stage…」的那塊），同一個展優先，沒有就看全部；都沒有就用 21×18m（約 40 攤） */
+/* 休息區：餐車美食＝Gourmet＝休息區＝Gourmet Zone 都算同一種 */
+const LNG_RE=/休息|美食|餐車|Gourmet|Lounge|Chill|Cafe|咖啡|餐飲/i;
+function loungeSize(){const sh=curShow(),L=REFS.filter(r=>refUse(r)&&r.lng&&r.lng.length),pick=L.filter(r=>sh&&r.show===sh),use=(pick.length?pick:L).flatMap(r=>r.lng).filter(([w,d])=>w*d>=36&&w*d<=600);
+  if(!use.length)return[12,12];const c=use.slice().sort((p,q)=>p[0]*p[1]-q[0]*q[1])[use.length>>1];return[Math.max(c[0],c[1]),Math.min(c[0],c[1])]}
 const STG_RE=/舞台|活動區|活動舞台|表演|劇場|論壇|發表會|Stage|Theater|Theatre|Forum|Event/i;
 function stageSize(){const sh=curShow(),L=REFS.filter(r=>refUse(r)&&r.stg&&r.stg.length),pick=L.filter(r=>sh&&r.show===sh),use=(pick.length?pick:L).flatMap(r=>r.stg).filter(([w,d])=>w*d>=36&&w*d<=900);
   if(!use.length)return[21,18];const med=a=>{const b=a.slice().sort((p,q)=>p-q);return b[b.length>>1]},A=med(use.map(([w,d])=>w*d)),c=use.slice().sort((p,q)=>Math.abs(p[0]*p[1]-A)-Math.abs(q[0]*q[1]-A))[0];return[Math.max(c[0],c[1]),Math.min(c[0],c[1])]}
@@ -817,7 +833,7 @@ function leftover(out,mode){const W=FL.wall,E2=0.05,isE=b=>b.empty&&!b.name,soli
         if(!best)for(let x=rx0;x+w<=rx1+E2;x+=1.5)for(let y=ry0;y+d<=ry1+E2;y+=1.5){const r={x,y,w,d};if(x<W.x0||x+w>W.x1||y<W.y0||y+d>W.y1)continue;
           if(solid.some(b=>ov(b,r))||MAIN.some(m=>ov(m,r))||placed.some(p=>ov(p,{x:r.x-3,y:r.y-3,w:r.w+6,d:r.d+6})))continue;const dd=Math.hypot(x+w/2-ax,y+d/2-ay);if(!best||dd<best.dd)best={r,dd}}
         if(!best)return false;const r=best.r;for(let k=out.length-1;k>=0;k--){const b=out[k];if(isE(b)&&ov(b,r))out.splice(k,1)}placed.push(r);out.push({id:uid(),no:'',name,cat:'n',tag:'',stage:true,auto:1,x:rd(r.x),y:rd(r.y),w:rd(w),d:rd(d)});return true};
-      const SZ=stageSize();tryPut('舞台區',SZ[0],SZ[1])||tryPut('舞台區',SZ[1],SZ[0])||tryPut('舞台區',15,12)||tryPut('舞台區',12,9);tryPut('休息區',12,12)||tryPut('休息區',12,9)||tryPut('休息區',9,9);break}}}
+      const SZ=stageSize();tryPut('舞台區',SZ[0],SZ[1])||tryPut('舞台區',SZ[1],SZ[0])||tryPut('舞台區',15,12)||tryPut('舞台區',12,9);{const LS=loungeSize();tryPut('休息區',LS[0],LS[1])||tryPut('休息區',LS[1],LS[0])||tryPut('休息區',12,12)||tryPut('休息區',12,9)||tryPut('休息區',9,9)}break}}}
 /* 同類別聚攏：同尺寸攤位互換位置，讓離群的攤位回到自己類別附近（不動鎖定、保留、指定的攤位，守住「只能在框裡」與「一定在某區」） */
 function gatherCat(out,fixed){const ok=b=>!b.stage&&!b.wall&&!b.lane&&!b.locked&&!b.pin&&!fixed.has(b.id),C=b=>[b.x+b.w/2,b.y+b.d/2];
   const byCat={};out.forEach(b=>{if(!b.empty&&!b.stage&&!b.wall&&!b.lane)(byCat[b.cat]=byCat[b.cat]||[]).push(b)});
@@ -846,6 +862,18 @@ function buildReqs(){const g=S.gen,reqs=[],ar=autoRest();
   for(let i=0;i<ar.n2;i++)reqs.push({w:6,d:3,name:'',cat:g.autoCat,tag:'2攤'});for(let i=0;i<ar.n1;i++)reqs.push({w:3,d:3,name:'',cat:g.autoCat,tag:'1攤'});
   reqs.forEach((r,i)=>r.i=i);return reqs.sort((a,b)=>b.w*b.d-a.w*a.d||(b.name?1:0)-(a.name?1:0)||a.i-b.i)}
 const floorsOn=()=>['1F','4F'].filter(f=>FLOORS[f].areas.some(a=>S.areas[a]));
+/* 排不滿、選「用隔板隔掉」時：先算這層樓需要幾格，從離入口較遠的一端整排往內收，收到剛好放得下（多留約 8%）就在那裡畫隔牆；
+   隔牆內照常排，隔牆外整塊不開放、不算場租。隔牆可以再拖，拖過就不會被自動改掉 */
+function capNow(f){const cur=S.floor;if(f!==cur)setFloor(f,true);let n;
+  if(FL.n2){const R=ranges();n=stdCellsOpen(f).filter(c=>R.some(([a,b])=>c.y+1.5>=a&&c.y+1.5<=b)).length}else{const c=capFor(f);n=FL.areas.filter(a=>S.areas[a]).reduce((t,a)=>t+(c[a]||0),0)}
+  if(f!==cur)setFloor(cur,true);return n}
+function autoCut(f,need){S.lim=S.lim||{};const L0=S.lim[f]||{};if(L0.t!=null&&!L0.auto||L0.b!=null&&!L0.auto)return null;S.lim[f]={};const cap0=capNow(f);if(cap0<=need*1.08+2)return null;
+  const cur=S.floor;if(f!==cur)setFloor(f,true);const R=ranges(),y0=R[0][0],y1=R[R.length-1][1],ents=(FL.ent||[]).filter(e=>!e[4]).map(e=>e[2]);if(f!==cur)setFloor(cur,true);
+  const N=Math.floor((y1-y0)/3)-3,tryC=(kt,kb)=>{const o={auto:1};if(kt)o.t=rd(y0+kt*3);if(kb)o.b=rd(y1-kb*3);S.lim[f]=o;return capNow(f)},cands=[];
+  for(let kt=0;kt<=N;kt++){if(kt&&tryC(kt,0)<need*1.08)break;let lo=0,hi=N-kt,bk=-1,bc=0;while(lo<=hi){const k=(lo+hi)>>1,c=tryC(kt,k);if(c>=need*1.08){bk=k;bc=c;lo=k+1}else hi=k-1}if(bk>=0){cands.push({kt,kb:bk,c:bc,t:kt?rd(y0+kt*3):null,b:bk?rd(y1-bk*3):null});const eMax=ents.filter(y=>y>=y0&&y<=y1&&y>=y0+kt*3);if(eMax.length){const ke=Math.max(0,Math.min(bk,Math.floor((y1-Math.max(...eMax)-4)/3)));if(ke!==bk)cands.push({kt,kb:ke,c:tryC(kt,ke),t:kt?rd(y0+kt*3):null,b:ke?rd(y1-ke*3):null})}}}
+  S.lim[f]={};const keep=o=>ents.filter(y=>(o.t==null||y>=o.t)&&(o.b==null||y<=o.b)).length;
+  const pick=cands.filter(o=>o.kt+o.kb>0).sort((p,q)=>keep(q)-keep(p)||(q.kt+q.kb)-(p.kt+p.kb)||(Math.min(q.kt,q.kb)===0)-(Math.min(p.kt,p.kb)===0))[0];
+  if(!pick)return null;S.lim[f]=Object.assign({auto:1},pick.t!=null?{t:pick.t}:{},pick.b!=null?{b:pick.b}:{});{const F=FLOORS[f];F.areas.forEach(ar=>{if(!S.areas[ar])return;const[a0,a1]=F.areaY[ar];if((pick.t!=null&&a1<=pick.t+3)||(pick.b!=null&&a0>=pick.b-3))S.areas[ar]=false})}return{...pick,cap0}}
 function generate(silent){S.started=true;applyRefOff();
   const g=S.gen,floors=floorsOn(),LK={};['1F','4F'].forEach(f=>LK[f]=(S.plans[f]||[]).filter(b=>!b.auto&&(b.locked||b.stage||(g.keep&&!b.empty))));
   let reqs=buildReqs();{const names=new Set(),tags={};Object.values(LK).flat().forEach(b=>{if(b.name)names.add(b.name);else if(b.tag)tags[b.tag]=(tags[b.tag]||0)+1});
@@ -865,7 +893,8 @@ function generate(silent){S.started=true;applyRefOff();
       const mv=parts[f].filter(q=>!czA[q.cat]&&pf(q)===f&&!q.pin&&!pinHard(S.cats.find(c=>c.id===q.cat))).sort((a,b)=>a.w*a.d-b.w*b.d);while(used[f]>lim&&mv.length){const q=mv.shift();parts[f].splice(parts[f].indexOf(q),1);parts[o].push(q);used[f]-=q.w*q.d/9;used[o]+=q.w*q.d/9;q.moved=1}});
     for(const q of free){const u=q.w*q.d/9,f=(used['1F']+u)/cap['1F']<=(used['4F']+u)/cap['4F']?'1F':'4F';parts[f].push(q);used[f]+=u}
     parts['1F'].sort((a,b)=>b.w*b.d-a.w*a.d);parts['4F'].sort((a,b)=>b.w*b.d-a.w*a.d)}
-  const fail=[],per={},pinMiss=[],CZMISS={};let all=[],sealWarn=0;
+  const cutInfo={};['1F','4F'].forEach(f=>{const L0=(S.lim||{})[f]||{};if(!floors.includes(f))return;if(g.fill&&g.left==='wall'){const need=parts[f].reduce((t,q)=>t+q.w*q.d/9,0)+LK[f].filter(b=>!b.stage&&!b.empty).reduce((t,b)=>t+units(b),0);const r=autoCut(f,need);if(r)cutInfo[f]=r}else if(L0.auto){S.lim[f]={}}});
+  const fail=[],per={},pinMiss=[],CZMISS={};let all=[],sealWarn=0;const gapInfo={m:0,a:0,g:0};
   for(const f of['1F','4F']){const fail0=fail.length;
     if(!floors.includes(f)){S.plans[f]=LK[f];continue}
     setFloor(f,true);HOT=hotFor(CV);LOCKS=LK[f].concat(wallCut(LK[f]));STDOK=FL.n2&&(refFor(f)||{}).builtin?stdOK(f):null;
@@ -887,11 +916,12 @@ function generate(silent){S.started=true;applyRefOff();
       const qc=S.cats.find(c=>c.id===q.cat),hA=pinHard(qc)&&pinA(qc)&&FL.areas.includes(pinA(qc))?pinA(qc):'',inA=a=>zs.filter(z=>(z.y0<FL.areaY[a][1]-E&&z.y1>FL.areaY[a][0]+E)),onlyA=(a,fn)=>{const W=FL.wall,[y0,y1]=FL.areaY[a],sv=LOCKS;LOCKS=LOCKS.concat([{x:W.x0-50,y:W.y0-50,w:W.x1-W.x0+100,d:y0-W.y0+50},{x:W.x0-50,y:y1,w:W.x1-W.x0+100,d:W.y1-y1+50}]);try{return fn()}finally{LOCKS=sv}};
       let pz=q.pin&&q.pin.length===1&&FL.areas.includes(q.pin)?PC.home:null,r=!zs.length?null:hA&&!pz?onlyA(hA,()=>placeOne(inA(hA),q.w,q.d)):((pz&&onlyA(q.pin,()=>placeOne(inA(q.pin),q.w,q.d)))||placeOne(zs,q.w,q.d));if(pz&&r){const cy=r.y+r.d/2;if(cy<FL.areaY[q.pin][0]||cy>FL.areaY[q.pin][1])pinMiss.push(`${q.name} 指定 ${q.pin} 區，但那區放不下 ${rd(q.w)}×${rd(q.d)}m，先排到旁邊`)}if(r){const c=cents[q.cat]||(cents[q.cat]={x:0,y:0,n:0}),a=r.w*r.d;c.x+=(r.x+r.w/2)*a;c.y+=(r.y+r.d/2)*a;c.n+=a}if(!r&&czMine.length&&!czHard[q.cat]){ALLOW=czAvoid;r=placeOne(zs,q.w,q.d)}ALLOW=null;if(!r&&czMine.length){const k=q.cat,o=CZMISS[k]||(CZMISS[k]={n:0,max:0,sz:''});o.n++;if(q.w*q.d>o.max){o.max=q.w*q.d;o.sz=`${rd(q.w)}×${rd(q.d)}m`}}if(r)out.push({id:uid(),no:'',name:q.name,cat:q.cat,tag:q.tag,pin:q.pin||undefined,x:rd(r.x),y:rd(r.y),w:rd(r.w),d:rd(r.d)});else fail.push(q)}
     PC=null;STDOK=null;
-    if(g.fill&&FL.n2&&(refFor(f)||{}).builtin){const A=FL.areas.filter(a=>S.areas[a]),inA=c=>A.some(a=>c.y+1.5>=FL.areaY[a][0]&&c.y+1.5<FL.areaY[a][1]);stdCellsOpen(f).filter(c=>inA(c)&&!out.some(b=>ov(b,c))&&!LOCKS.some(l=>ov(l,c))).forEach(c=>out.push({id:uid(),no:'',name:'',cat:'n',tag:'',empty:true,x:c.x,y:c.y,w:3,d:3}));gatherEmpty(out)}
+    if(g.fill&&FL.n2&&(refFor(f)||{}).builtin){const A=FL.areas.filter(a=>S.areas[a]),RG=ranges(),inA=c=>A.some(a=>c.y+1.5>=FL.areaY[a][0]&&c.y+1.5<FL.areaY[a][1])&&RG.some(([a,b])=>c.y+1.5>=a&&c.y+1.5<=b);stdCellsOpen(f).filter(c=>inA(c)&&!out.some(b=>ov(b,c))&&!LOCKS.some(l=>ov(l,c))).forEach(c=>out.push({id:uid(),no:'',name:'',cat:'n',tag:'',empty:true,x:c.x,y:c.y,w:3,d:3}));gatherEmpty(out)}
     else if(g.fill){const em=[];fillRest(zs,em);em.forEach(r=>out.push({id:uid(),no:'',name:'',cat:'n',tag:'',empty:true,...r}));gatherEmpty(out)}
     {const fx=new Set(LK[f].map(b=>b.id));gatherCat(out,fx);if(g.fill)gatherEmpty(out)}
+    {const cg=closeGaps(out);gapInfo.m+=cg.moved;gapInfo.a+=cg.add;gapInfo.g+=cg.grow}
     {const st=unseal(out);if(st.length)sealWarn+=st.length}
-    {const lm=g.left||'lounge';if(g.fill&&lm!=='none'&&fail.length===fail0){leftover(out,lm);if(lm!=='wall')unseal(out)}}
+    {const lm=g.left||'lounge';if(g.fill&&lm!=='none'&&fail.length===fail0&&!(lm==='wall'&&cutInfo[f])){leftover(out,lm);if(lm!=='wall')unseal(out)}}
     LOCKS=[];if(g.number)autoNumber(out);
     S.plans[f]=out;all=all.concat(out);const so=out.filter(b=>!b.empty);per[f]={n:so.length,u:rd(so.reduce((a,b)=>a+units(b),0))};
   }
@@ -899,7 +929,7 @@ function generate(silent){S.started=true;applyRefOff();
   const stay=floors.includes(cur);setFloor(stay?cur:floors[0],stay);sel.clear();
   const sold=all.filter(b=>!b.empty&&!b.stage);
   lastGen={n:sold.length,u:rd(sold.reduce((a,b)=>a+units(b),0)),e:all.length-sold.length,eu:rd(all.filter(b=>b.empty).reduce((a,b)=>a+units(b),0)),fail:fail.map(f=>f.name||f.tag),v:CV,pinWarn:(()=>{const w=Object.entries(CZMISS).map(([k,o])=>{const c=S.cats.find(c=>c.id===k)||{name:'?'},cap=Math.round(Object.values(czA[k]||{}).reduce((a,b)=>a+b,0)/9),need=Math.round((czNeed[k]||0)/9),fl=Object.keys(czA[k]||{});return `${c.name}：畫的範圍大約只排得下 ${cap} 攤，名單要 ${need} 攤，有 ${o.n} 家放不下（最大 ${o.sz}）。範圍${fl.length?`只畫在 ${fl.join('、')}`:''}；請把範圍拉大、在另一層也框一塊，或點範圍改成「大概在這區」（太多就長到旁邊）。`}).concat(pinMiss).concat(reqs.filter(q=>q.pin&&!(q.pin.length===2?floors.includes(q.pin):S.areas[q.pin])).map(q=>`${q.name} 指定 ${q.pin}${q.pin.length===1?' 區':''}，但那裡沒開，先排到其他地方`));S.cats.forEach(c=>{const A0=pinA(c),F0=pinF(c);if(!c.pin)return;let tot=0,out=0;['1F','4F'].forEach(f=>(S.plans[f]||[]).forEach(b=>{if(b.cat!==c.id||b.empty)return;tot++;const fy=b.y+b.d/2,ok=f===F0&&(!A0||(fy>=FLOORS[f].areaY[A0][0]&&fy<FLOORS[f].areaY[A0][1]));if(!ok)out++}));if(out)w.push(`${c.name} 指定 ${pinLabel(c.pin)}，放不下 ${out}／${tot} 家，已排到旁邊`)});return w})(),per:floors.length>1?per:null};
-  commit();if(!silent)toast(`已配置 ${sold.length} 家${floors.length>1?`（1F ${per['1F'].n}、4F ${per['4F'].n}）`:''}${fail.length?`，${fail.length} 家放不下`:''}${sealWarn?`，${sealWarn} 家四面被包住開不了面，請手動調整`:''}`);
+  commit();if(!silent)toast(`已配置 ${sold.length} 家${floors.length>1?`（1F ${per['1F'].n}、4F ${per['4F'].n}）`:''}${fail.length?`，${fail.length} 家放不下`:''}${sealWarn?`，${sealWarn} 家四面被包住開不了面，請手動調整`:''}${gapInfo.m||gapInfo.a?`；島裡縫隙推齊 ${gapInfo.m} 處、空洞補成空攤 ${gapInfo.a} 格`:''}${gapInfo.g?`；${gapInfo.g} 攤邊長多 1.5m 把縫補掉（TM／PL）`:''}${Object.keys(cutInfo).length?`；${Object.entries(cutInfo).map(([f,o])=>`${f} 用隔板收掉約 ${o.cap0-o.c} 格`).join('、')}（隔牆可拖曳調整）`:''}`);
 }
 
 /* ===== drawing ===== */
@@ -946,10 +976,10 @@ function build(o){
   return h;
 }
 /* 虛線格：以走道為基準。每個區塊裡，有攤位的那幾欄從走道邊（攤位群的左緣）開始每 3m 一格；夾在兩排攤位中間、不到 3.5m 寬的空隙視為走道不畫 */
-function gridCells(){const L=B().filter(b=>!b.lane),BL=L.filter(b=>!b.wall),u=3,out=[],F0=FLOORS[S.floor],O=(S.off||{})[S.floor]||{};
+function gridCells(L0){const L=(L0||B()).filter(b=>!b.lane),BL=L.filter(b=>!b.wall),u=3,out=[],F0=FLOORS[S.floor],O=(S.off||{})[S.floor]||{};
   const ovq=(c)=>({x:c.x+0.2,y:c.y+0.2,w:u-0.4,d:u-0.4}),free=c=>!MAIN.some(m=>ov(m,ovq(c)))&&!L.some(b=>ov(b,ovq(c)));
   const sh=(v,L0,dd)=>{let k=-1,m=1e9;L0.forEach(([a,b],i)=>{const t=Math.abs(v-(a+b)/2);if(t<m){m=t;k=i}});return k<0?0:(dd[k]||0)};
-  const STD=FL.n2?stdCells(S.floor).map(c=>({x:c.x+sh(c.x+1.5,F0.vA||[],O.va||[]),y:c.y+sh(c.y+1.5,F0.aisleY||[],O.h||[]),w:u,d:u})):null;
+  const STD=FL.n2?stdCellsOpen(S.floor).map(c=>({x:c.x+sh(c.x+1.5,F0.vA||[],O.va||[]),y:c.y+sh(c.y+1.5,F0.aisleY||[],O.h||[]),w:u,d:u})):null;
   const tile=(x0,x1,y0,y1)=>{for(let x=x0;x+u<=x1+0.05;x+=u)for(let y=y0;y+u<=y1+0.05;y+=u)out.push({x,y,w:u,d:u})};
   const fillGap=(z,x0,x1)=>{if(STD)STD.forEach(c=>{if(c.x>=x0-0.3&&c.x+u<=x1+0.3&&c.y>=z.y0-0.3&&c.y+u<=z.y1+0.3)out.push(c)});else{const s0=z.x0+Math.ceil((x0-z.x0-0.05)/u)*u;tile(s0,x1,z.y0,z.y1)}};
   const md=(v,m)=>((v%m)+m)%m,near=(c,bs)=>{let k=null,m=1e9;bs.forEach(q=>{const dx=Math.max(q.x-(c.x+u),c.x-(q.x+q.w),0),dy=Math.max(q.y-(c.y+u),c.y-(q.y+q.d),0),t=dx+dy;if(t<m){m=t;k=q}});return k};
@@ -979,6 +1009,26 @@ function unseal(out){const W=FL.wall,L=()=>out.filter(b=>!b.lane),isE=b=>b.empty
       const rest=out.filter(o=>!o.lane&&o!==b&&!hit.includes(o));if(!openSides(r,rest,W).length)continue;hit.forEach(o=>out.splice(out.indexOf(o),1));b.x=r.x;b.y=r.y;return}
     stuck.push(b)});
   sealed().filter(isE).forEach(b=>out.splice(out.indexOf(b),1));return stuck}
+/* 空洞檢查：島裡面兩側都有攤位、卻空著的地方（不是走道）。sliver＝不到 2.9m 的細縫；hole＝夠放一攤卻沒放 */
+function holeScan(L){L=(L||B()).filter(b=>!b.lane);const W=FL.wall,res={sliver:[],hole:[]},yo=(a,b)=>Math.min(a.y+a.d,b.y+b.d)-Math.max(a.y,b.y),xo=(a,b)=>Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x);
+  L.forEach(b=>{if(b.wall)return;const R=L.filter(o=>o!==b&&!o.wall&&o.x>=b.x+b.w-0.05&&yo(o,b)>=1.4).sort((p,q)=>p.x-q.x)[0];if(R){const g=R.x-(b.x+b.w);if(g>0.15&&g<2.85&&!MAIN.some(m=>ov(m,{x:b.x+b.w,y:Math.max(b.y,R.y),w:g,d:Math.max(0.1,yo(b,R))})))res.sliver.push({x:b.x+b.w,y:Math.max(b.y,R.y),w:g,d:yo(b,R),a:b,b:R,dir:'x'})}
+    const D=L.filter(o=>o!==b&&!o.wall&&o.y>=b.y+b.d-0.05&&xo(o,b)>=1.4).sort((p,q)=>p.y-q.y)[0];if(D){const g=D.y-(b.y+b.d);if(g>0.15&&g<2.85&&!MAIN.some(m=>ov(m,{x:Math.max(b.x,D.x),y:b.y+b.d,w:Math.max(0.1,xo(b,D)),d:g})))res.sliver.push({x:Math.max(b.x,D.x),y:b.y+b.d,w:xo(b,D),d:g,a:b,b:D,dir:'y'})}});
+  return res}
+/* 補洞：①島裡不到 2.9m 的細縫，把下面（或右邊）那攤往上（往左）推過去貼齊，背靠背不留縫；
+   ②夠放一攤的空洞（兩側都有攤位、不是走道），補成空攤（白色＝未售），可以賣 */
+function closeGaps(out){let grow=0;const mv=b=>!b.locked&&!b.stage&&!b.wall&&!b.lane&&!b.pin,hit=(r,me)=>out.some(o=>o!==me&&!o.lane&&ov(o,r))||MAIN.some(m=>ov(m,r));let n=0;
+  for(let pass=0;pass<12;pass++){let ch=0;const sl=holeScan(out).sliver;
+    for(const g of sl){const{a,b,dir}=g,gap=dir==='y'?b.y-(a.y+a.d):b.x-(a.x+a.w);if(gap<0.15||gap>2.85)continue;
+      const tryMv=(o,dx,dy)=>{if(!mv(o))return false;const r={x:rd(o.x+dx),y:rd(o.y+dy),w:o.w,d:o.d};if(hit(r,o))return false;o.x=r.x;o.y=r.y;return true};
+      /* 推一整串：同一欄緊貼著的攤位一起推 */
+      const chain=(o,dx,dy)=>{const S0=[o];for(let k=0;k<S0.length;k++){const c=S0[k];out.forEach(p=>{if(S0.includes(p)||p.lane)return;const nx=dy?Math.min(p.x+p.w,c.x+c.w)-Math.max(p.x,c.x)>0.3&&(dy<0?Math.abs(p.y-(c.y+c.d))<0.2:Math.abs(p.y+p.d-c.y)<0.2):Math.min(p.y+p.d,c.y+c.d)-Math.max(p.y,c.y)>0.3&&(dx<0?Math.abs(p.x-(c.x+c.w))<0.2:Math.abs(p.x+p.w-c.x)<0.2);if(nx)S0.push(p)})}
+        if(S0.some(p=>!mv(p))||S0.length>12)return false;const rs=S0.map(p=>({x:rd(p.x+dx),y:rd(p.y+dy),w:p.w,d:p.d}));if(rs.some(r=>out.some(o=>!S0.includes(o)&&!o.lane&&ov(o,r))||MAIN.some(m=>ov(m,r))))return false;S0.forEach((p,i)=>{p.x=rs[i].x;p.y=rs[i].y});return true};
+      /* TM／PL：1.5m 的縫先讓旁邊的空攤或 2 攤以上的攤位邊長多 1.5m 把縫吃掉（不用整串推），背靠背不留縫 */
+      if(M15()&&Math.abs(gap-1.5)<0.2){const gw=(o,side)=>{if(!mv(o)||(!o.empty&&o.w*o.d<18-E))return false;const r=dir==='y'?(side?{x:o.x,y:o.y,w:o.w,d:o.d+gap}:{x:o.x,y:o.y-gap,w:o.w,d:o.d+gap}):(side?{x:o.x,y:o.y,w:o.w+gap,d:o.d}:{x:o.x-gap,y:o.y,w:o.w+gap,d:o.d});if(hit(r,o))return false;Object.assign(o,{x:rd(r.x),y:rd(r.y),w:rd(r.w),d:rd(r.d)});o.grow=1;return true};
+        if(gw(a,1)||gw(b,0)){ch++;grow++;continue}}
+      if(dir==='y'?(tryMv(b,0,-gap)||tryMv(a,0,gap)||chain(b,0,-gap)||chain(a,0,gap)):(tryMv(b,-gap,0)||tryMv(a,gap,0)||chain(b,-gap,0)||chain(a,gap,0))){ch++;n++}}
+    if(!ch)break}
+  let add=0;gridCells(out).forEach(c=>{if(hit(c,null))return;out.push({id:uid(),no:'',name:'',cat:'n',tag:'',empty:true,x:rd(c.x),y:rd(c.y),w:3,d:3});add++});return{moved:n,add,grow}}
 function sealedBooths(L){L=L||B();const W=FL.wall,BL=L.filter(b=>!b.lane);return BL.filter(b=>!b.wall&&!b.stage&&!openSides(b,BL,W).length)}
 let lastConf=new Map();
 const setVB=()=>svg.setAttribute('viewBox',`${view.x} ${view.y} ${view.w} ${view.h}`);
@@ -1047,7 +1097,7 @@ svg.addEventListener('pointermove',e=>{
     const o=S.off[S.floor],B0=drag.base,st=v=>Math.round(v/1.5)*1.5;
     if(k[0]==='v'){const j=+k.slice(1)||0;if(FLOORS[S.floor].vA){o.va=o.va||B0.va.slice();const nv=rd(Math.max(-12,Math.min(12,B0.va[j]+st(dx))));if(nv!==o.va[j]){const old=o.va[j];o.va[j]=nv;if(derive(FLOORS[S.floor],o).regs.some(([a,c])=>c-a<6))o.va[j]=old;else drag.moved=true}}else{const nv=rd(Math.max(-15,Math.min(15,B0.v+st(dx))));if(nv!==o.v){o.v=nv;drag.moved=true}}}
     else if(k[0]==='h'){const i=+k.slice(1),nv=rd(Math.max(-12,Math.min(12,B0.h[i]+st(dy))));if(nv!==o.h[i]){const old=o.h[i];o.h[i]=nv;S.offAuto=S.offAuto||{};S.offAuto[S.floor]=0;if(derive(FLOORS[S.floor],o).bands.some(([a,c])=>c-a<6))o.h[i]=old;else drag.moved=true}}
-    else{const key=k==='lt'?'t':'b',nv=rd(B0[key]+Math.round(dy/3)*3),m=LIM();if(nv!==m[key]&&!(m[key]==null&&nv===B0[key])){S.lim[S.floor]={...m,[key]:nv};drag.moved=true}}
+    else{const key=k==='lt'?'t':'b',nv=rd(B0[key]+Math.round(dy/3)*3),m=LIM();if(nv!==m[key]&&!(m[key]==null&&nv===B0[key])){const n2={...m,[key]:nv};delete n2.auto;S.lim[S.floor]=n2;drag.moved=true}}
     setFloor(S.floor,true);cancelAnimationFrame(render.r);render.r=requestAnimationFrame(render);return}
   if(drag.t==='pan'){drag.dist=Math.max(drag.dist,Math.hypot(e.clientX-drag.cx,e.clientY-drag.cy));view.x=drag.v.x-(e.clientX-drag.cx)*drag.k;view.y=drag.v.y-(e.clientY-drag.cy)*drag.k;setVB();return}
   if(drag.t==='fill')drag.p1={x:snapV(p.x),y:snapV(p.y)};
@@ -1325,7 +1375,7 @@ ${useEx?`<div class="sec"><span class="h">③ 名單</span>
 </div><p class="hint" style="margin:0 0 6px">小走道固定 3 m</p>
     <label class="chk"><input type="checkbox" id="g_fill"${g.fill?' checked':''}>剩餘空間補滿空攤（白色＝未售）</label>
     ${(()=>{const pv=prevPos(),n=S.ex.filter(x=>pv[nmKey(x.name)]).length;return n?`<label class="chk"><input type="checkbox" id="g_prev"${g.prevPos===true?' checked':''}>老廠商盡量排回舊圖的位置附近（一定要同位置的請直接鎖定）（名單有 <b>${n}</b> 家在舊圖找得到）</label>`:''})()}
-    <div class="fld"><label for="g_left">排不滿時</label><select id="g_left">${[['none','留著空攤'],['wall','空攤集中後自動圍隔板（隔板外不算場租）'],['lounge','空攤集中後改成休息區／舞台']].map(([v,t])=>`<option value="${v}"${(g.left||'lounge')===v?' selected':''}>${t}</option>`).join('')}</select></div>
+    <div class="fld"><label for="g_left">排不滿時</label><select id="g_left">${[['none','留著空攤'],['wall','用隔板隔掉不開的區塊（攤位集中排，其餘不開放）'],['lounge','空攤集中後改成休息區／舞台']].map(([v,t])=>`<option value="${v}"${(g.left||'lounge')===v?' selected':''}>${t}</option>`).join('')}</select></div>
     <label class="chk"><input type="checkbox" id="g_num"${g.number?' checked':''}>自動編號（例 ${FL.areas[1]}0106）</label></div>
     ${(()=>{const n=Object.values(S.plans).flat().filter(b=>b.locked).length;return n?`<div class="note">已鎖定 <b>${n}</b> 個攤位，重新產生時會原地保留，其他攤位繞開它排。</div>`:''})()}
     <button class="btn pri big" id="g_go">產生建議排法</button>
@@ -1565,9 +1615,9 @@ function renderPane(){try{syncTpl()}catch(e){}
 }
 
 /* ===== modal ===== */
-function modal(title,html){$('.menu').open=false;$('#mbox').className='box';let lk=false;try{lk=!!WZ.flow}catch(e){}$('#modal').dataset.lock=lk?'1':'';$('#mbox').innerHTML=`<h2>${title}<button class="btn ghost" id="mx">關閉</button></h2>${html}`;$('#modal').classList.add('on');$('#mx').onclick=()=>{try{WZ.flow=false}catch(e){}closeM()}}
+function modal(title,html){$('.menu').open=false;$('#mbox').className='box';let lk=false;try{lk=!!WZ.flow||S.mode==='quote'}catch(e){}$('#modal').dataset.lock=lk?'1':'';$('#mbox').innerHTML=`<h2>${title}<button class="btn ghost" id="mx">關閉</button></h2>${html}`;$('#modal').classList.add('on');$('#mx').onclick=()=>{try{WZ.flow=false}catch(e){}closeM()}}
 function closeM(){$('#modal').classList.remove('on')}
-$('#modal').addEventListener('pointerdown',e=>{if(e.target.id!=='modal')return;if($('#modal').dataset.lock){toast('還沒走完，請用下方按鈕；要中斷請按右上「關閉」');$('#mbox').animate([{transform:'scale(1)'},{transform:'scale(1.015)'},{transform:'scale(1)'}],{duration:220});return}closeM()});
+$('#modal').addEventListener('pointerdown',e=>{if(e.target.id!=='modal')return;if($('#modal').dataset.lock){toast(S.mode==='quote'?'請用視窗裡的按鈕；要離開請按右上「關閉」':'還沒走完，請用下方按鈕；要中斷請按右上「關閉」');$('#mbox').animate([{transform:'scale(1)'},{transform:'scale(1.015)'},{transform:'scale(1)'}],{duration:220});return}closeM()});
 function settings(){
   const cRow=c=>`<tr><td><input data-c="name" value="${esc(c.name)}" data-id="${esc(c.id)}" aria-label="類別名稱"></td><td style="width:70px"><input data-c="color" type="color" value="${esc(c.color)}" style="padding:0;height:34px" aria-label="顏色"></td><td style="width:50px"><button class="btn ghost warn" data-rmc>刪</button></td></tr>`;
   modal('設定',`
@@ -1773,24 +1823,30 @@ async function pdfPlanRead(lib,data,pn){
   const pdf=await lib.getDocument({data}).promise,page=await pdf.getPage(pn||1),vp=page.getViewport({scale:1}),O=lib.OPS;
   const ol=await page.getOperatorList(),tc=await page.getTextContent();
   const mul=(m,n)=>[m[0]*n[0]+m[2]*n[1],m[1]*n[0]+m[3]*n[1],m[0]*n[2]+m[2]*n[3],m[1]*n[2]+m[3]*n[3],m[0]*n[4]+m[2]*n[5]+m[4],m[1]*n[4]+m[3]*n[5]+m[5]];
-  const V=vp.transform;let ctm=[1,0,0,1,0,0],fill=[0,0,0],st=[],pb=null;const objs=[];
+  const V=vp.transform;let ctm=[1,0,0,1,0,0],fill=[0,0,0],st=[],pb=null,lw=1,sc=[0,0,0],segs=null;const objs=[],SW=[];let walls=[];
+  const capW=()=>{if(!segs)return;const m=mul(V,ctm),k2=Math.sqrt(Math.abs(m[0]*m[3]-m[1]*m[2])),W2=lw*k2;SW.push(W2);if(Math.max(...sc)<0.25)segs.forEach(P=>{for(let i=1;i<P.length;i++){const[x0,y0]=P[i-1],[x1,y1]=P[i];if(Math.hypot(x1-x0,y1-y0)<12)continue;if(Math.abs(x1-x0)<1.2||Math.abs(y1-y0)<1.2)walls.push({x0:Math.min(x0,x1),x1:Math.max(x0,x1),y0:Math.min(y0,y1),y1:Math.max(y0,y1),kind:'wl',name:'隔板',no:'',col:[0,0,0],lw:W2})}})};
   const hex=a=>typeof a==='string'?[parseInt(a.slice(1,3),16)/255,parseInt(a.slice(3,5),16)/255,parseInt(a.slice(5,7),16)/255]:null;
   const pt=(x,y)=>{const m=mul(V,ctm);return[m[0]*x+m[2]*y+m[4],m[1]*x+m[3]*y+m[5]]};
   for(let i=0;i<ol.fnArray.length;i++){const fn=ol.fnArray[i],a=ol.argsArray[i];
-    if(fn===O.save)st.push([ctm,fill]);else if(fn===O.restore){const t=st.pop();if(t){ctm=t[0];fill=t[1]}}
+    if(fn===O.save)st.push([ctm,fill,lw,sc]);else if(fn===O.restore){const t=st.pop();if(t){ctm=t[0];fill=t[1];lw=t[2];sc=t[3]}}
+    else if(fn===O.setLineWidth)lw=a[0];else if(fn===O.setGState){(a[0]||[]).forEach(p=>{if(p&&p[0]==='LW')lw=p[1]})}else if(fn===O.setStrokeRGBColor){sc=hex(a[0])||(a.length>=3?[a[0]/255,a[1]/255,a[2]/255]:sc)}
     else if(fn===O.transform)ctm=mul(ctm,a);
     else if(fn===O.setFillRGBColor){fill=hex(a[0])||(a.length>=3?[a[0]/255,a[1]/255,a[2]/255]:fill)}
-    else if(fn===O.constructPath){const ops=a[0],co=a[1];let k=0,xs=[],ys=[];
-      for(const op of ops){if(op===O.rectangle){const[x,y,w,h]=co.slice(k,k+4);k+=4;[[x,y],[x+w,y],[x,y+h],[x+w,y+h]].forEach(([p,q])=>{const r=pt(p,q);xs.push(r[0]);ys.push(r[1])})}
-        else if(op===O.moveTo||op===O.lineTo){const r=pt(co[k],co[k+1]);k+=2;xs.push(r[0]);ys.push(r[1])}
+    else if(fn===O.constructPath){const ops=a[0],co=a[1];let k=0,xs=[],ys=[];segs=[];let cur=null;
+      for(const op of ops){if(op===O.rectangle){const[x,y,w,h]=co.slice(k,k+4);k+=4;const P4=[[x,y],[x+w,y],[x+w,y+h],[x,y+h]].map(([p,q])=>pt(p,q));P4.forEach(r=>{xs.push(r[0]);ys.push(r[1])});segs.push([...P4,P4[0]]);cur=null}
+        else if(op===O.moveTo||op===O.lineTo){const r=pt(co[k],co[k+1]);k+=2;xs.push(r[0]);ys.push(r[1]);if(op===O.moveTo||!cur){cur=[r];segs.push(cur)}else cur.push(r)}
         else if(op===O.curveTo){for(let j=0;j<3;j++){const r=pt(co[k],co[k+1]);k+=2;xs.push(r[0]);ys.push(r[1])}}
         else if(op===O.curveTo2||op===O.curveTo3){for(let j=0;j<2;j++){const r=pt(co[k],co[k+1]);k+=2;xs.push(r[0]);ys.push(r[1])}}}
       if(xs.length)pb={x0:Math.min(...xs),x1:Math.max(...xs),y0:Math.min(...ys),y1:Math.max(...ys)}}
-    else if(fn===O.fill||fn===O.eoFill||fn===O.fillStroke||fn===O.eoFillStroke||fn===O.closeFillStroke||fn===O.closeEOFillStroke){if(pb)objs.push({...pb,col:fill.map(v=>Math.round(v*100)/100)});pb=null}
-    else if(fn===O.endPath||fn===O.stroke||fn===O.closeStroke)pb=null}
+    else if(fn===O.fill||fn===O.eoFill||fn===O.fillStroke||fn===O.eoFillStroke||fn===O.closeFillStroke||fn===O.closeEOFillStroke){if(pb)objs.push({...pb,col:fill.map(v=>Math.round(v*100)/100)});if(fn!==O.fill&&fn!==O.eoFill)capW();pb=null;segs=null}
+    else if(fn===O.endPath||fn===O.stroke||fn===O.closeStroke){
+      /* 隔板：粗的黑色線（線寬約 2pt 以上，一般格線、館牆都比較細） */
+      if(fn!==O.endPath)capW();
+      pb=null;segs=null}}
   const chars=[];tc.items.forEach(it=>{if(!it.str||!it.str.trim())return;const m=lib.Util.transform(V,it.transform),fs=Math.hypot(m[2],m[3])||it.height||1,n=[...it.str].length,vert=Math.abs(m[1])>Math.abs(m[0])*0.5&&false;
     const w=it.width||fs*n;[...it.str].forEach((ch,j)=>{if(!ch.trim())return;const x=m[4]+w*(j+0.5)/n,y=m[5]-fs*0.4;chars.push({t:ch,x,y,s:Math.round(fs*10)/10,x0:m[4]+w*j/n})})});
-  return{objs,chars,W:vp.width,H:vp.height}}
+  /* 粗線：比一般線條粗 8 倍以上 */{const m=SW.slice().sort((p,q)=>p-q)[SW.length>>1]||0.1,thr=Math.max(m*8,0.9);const U=[];walls.filter(w=>w.lw>=thr).forEach(w=>{if(!U.some(u=>Math.abs(u.x0-w.x0)<1&&Math.abs(u.x1-w.x1)<1&&Math.abs(u.y0-w.y0)<1&&Math.abs(u.y1-w.y1)<1))U.push(w)});walls=U}
+  return{objs,chars,walls,W:vp.width,H:vp.height}}
 function pdfPlanBooths(raw){const{objs,chars}=raw,grey=c=>Math.abs(c[0]-c[1])<0.03&&Math.abs(c[1]-c[2])<0.03,A=b=>(b.x1-b.x0)*(b.y1-b.y0);
   const ded=[];objs.filter(o=>o.x1-o.x0>=3&&o.y1-o.y0>=3).sort((a,b)=>A(a)-A(b)).forEach(b=>{if(!ded.some(d=>Math.abs(b.x0-d.x0)<0.6&&Math.abs(b.y0-d.y0)<0.6&&Math.abs(b.x1-d.x1)<0.6&&Math.abs(b.y1-d.y1)<0.6))ded.push({...b,cs:[]})});
   chars.forEach(c=>{let best=null;for(const b of ded)if(c.x>=b.x0-0.2&&c.x<=b.x1+0.2&&c.y>=b.y0-0.2&&c.y<=b.y1+0.2&&(!best||A(b)<A(best)))best=b;if(best)best.cs.push(c)});
@@ -1806,16 +1862,16 @@ function pdfPlanBooths(raw){const{objs,chars}=raw,grey=c=>Math.abs(c[0]-c[1])<0.
       else name=big.sort((a,c)=>Math.round(a.y/fs)-Math.round(c.y/fs)||a.x-c.x).map(c=>c.t).join('');
       if(no)name=name.replace(no,'').replace(/[IJKLMNPQRS]\d{3,4}[a-z]?/g,'');name=name.split('\n').map(l=>{if(no&&/[\u4e00-\u9fff]/.test(l)){const N=new Set([...no]);l=[...l].filter(ch=>!(N.has(ch)&&/[0-9A-Za-z]/.test(ch))).join('')}return l.replace(/^[↓↑←→\s]+|[↓↑←→\s]+$/g,'')}).filter(Boolean).join('\n')}
     if(/^[\d.]+\s*[↑↓]?\s*m$/i.test((name||'').trim()))return; /* 限高標示（4↓m）不是攤位 */
-    const kind=grey(col)?(!isW&&STG_RE.test((name||'').replace(/\s+/g,''))?'stage':isW&&no?'empty':(!isW&&!no&&/[\u4e00-\u9fff]{2}|[A-Za-z]{3}/.test(name)&&!/^[IJKLMNPQRS]?\d/.test(name)?'stage':'')):'booth';if(!kind)return;
+    const kind=grey(col)?(!isW&&STG_RE.test((name||'').replace(/\s+/g,''))?'stage':isW&&no?'empty':(!isW&&/[\u4e00-\u9fff]{2}|[A-Za-z]{3}/.test(name)&&!/^[IJKLMNPQRS]?\d/.test(name)?'stage':'')):'booth';if(!kind)return;
     out.push({x0:b.x0,x1:b.x1,y0:b.y0,y1:b.y1,col,no,name:name.trim(),kind,cs})});
   const leg={};out.forEach(b=>{if(b.no||b.kind!=='booth')return;const w=b.x1-b.x0,h=b.y1-b.y0;if(w<7&&h<7&&Math.abs(w-h)<1.5){const t=chars.filter(c=>c.x0>b.x1&&c.x0<b.x1+120&&Math.abs(c.y-(b.y0+b.y1)/2)<2.5).sort((a,c)=>a.x0-c.x0).map(c=>c.t).join('');const k=b.col.join(',');if(t&&!t.startsWith('←')&&!leg[k])leg[k]=t}});
   /* 展區館的底色大框（例：Testing Pavilion）：裡面蓋了好幾個有編號的攤位，就不是攤位 */
   const A2=b=>(b.x1-b.x0)*(b.y1-b.y0),inn=(o,b)=>o!==b&&o.x0>=b.x0-0.5&&o.y0>=b.y0-0.5&&o.x1<=b.x1+0.5&&o.y1<=b.y1+0.5;
   const out2=out.filter(b=>out.filter(o=>o.no&&inn(o,b)&&A2(o)<A2(b)*0.8).length<2);
-  return{list:out2.filter(b=>b.no||b.name),leg}}
+  return{list:out2.filter(b=>b.no||b.name).concat(raw.walls||[]),leg}}
 /* 有些展（例如 SEMICON）的圖是轉 90 度畫的：I／J／K 由左到右排。用攤位編號的區字母判斷方向，轉回館方標準方向（I 在上、正門在左） */
-/* 攤位邊長：一律 3m 為單位；只有 TIMTOS（TM）可能用到 1.5m */
-function snapUnit(A,name){const U=/(^|\d|\s)TM(\s|\d|$)/i.test(name||'')||/TIMTOS/i.test(name||'')||curShow()==='TM'?1.5:3,B=A.filter(b=>!(b.kind==='stage'||b.stage));
+/* 攤位邊長：一律 3m 為單位；TIMTOS（TM）和 TaipeiPLAS（PL）可能用到 1.5m */
+function snapUnit(A,name){const U=/(^|\d|\s|_)(TM|PL)(\s|\d|_|$)/i.test(name||'')||/TIMTOS|PLAS/i.test(name||'')||['TM','PL','TIMTOS','TaipeiPLAS'].includes(curShow())?1.5:3,B=A.filter(b=>!(b.kind==='stage'||b.stage));
   /* 原圖的位置本來就準：不搬動攤位、不硬改大小（硬改會撞到隔壁、靠牆那排會歪）。只有差不到 0.3m、改了也不會碰到別人時，才把邊長補成 U 的倍數 */
   const hit=(b,o)=>b!==o&&b.x<o.x+o.w-0.05&&o.x<b.x+b.w-0.05&&b.y<o.y+o.d-0.05&&o.y<b.y+b.d-0.05;
   B.forEach(b=>['w','d'].forEach(k=>{const m=Math.round(b[k]/U)*U;if(m<U||m===b[k]||Math.abs(m-b[k])>0.3)return;const old=b[k];b[k]=m;if(B.some(o=>hit(b,o)))b[k]=old}));return A}
@@ -1853,15 +1909,15 @@ async function importPlanPdf(files){if(!files.length)return;let VV=null;toast('�
     const{list,leg}=pdfPlanBooths(raw),letters={};list.forEach(b=>{if(b.no)letters[b.no[0]]=(letters[b.no[0]]||0)+1});
     const L=Object.keys(letters);if(!L.length){if(J.np===1)rep.push({f:f.name,err:'找不到攤位編號（南一 I～N、南二 P～S）'});continue}
     const{V,F}=pdfWhere(letters);if(VV&&V!==VV){rep.push({f:f.name,err:`這張是${VEN[V].s}，請跟${VEN[VV].s}的圖分開匯入`});continue}if(!VV){VV=V;if(simV()!==V){setSim(V);if(!(S.venues||[]).includes(V))S.venues=[...new Set([...(S.venues||VENS()),V])]}}
-    const FC=derive(FLOORS[F],{v:0,h:[0,0,0]}),placed=V==='N2'?pdfPlanPlaceN2(list,FC,raw):pdfPlanPlace(list,FC);if(!placed){rep.push({f:f.name,err:'對不到主走道，無法換算位置'});continue}
+    const FC=derive(FLOORS[F],{v:0,h:[0,0,0]}),placed=placeWithWalls(list,FC,raw,V);if(!placed){rep.push({f:f.name,err:'對不到主走道，無法換算位置'});continue}
     snapUnit(placed,f.name);
     const catOf=col=>{const k=col.join(','),nm=leg[k],hx=toHex(col);let c=nm&&S.cats.find(c=>c.name===nm||c.name.includes(nm)||nm.includes(c.name));if(!c)c=S.cats.find(c=>c.color.toUpperCase()===hx);
       if(!c){c={id:'p'+Math.random().toString(36).slice(2,6),name:nm||('類別 '+hx),color:hx};S.cats.splice(Math.max(0,S.cats.length-1),0,c)}else if(nm&&c.color.toUpperCase()!==hx)c.color=hx;return c.id};
-    const out=placed.map(b=>b.kind==='stage'?{id:uid(),no:'',name:b.name,cat:'n',tag:'',stage:true,locked:true,x:b.x,y:b.y,w:b.w,d:b.d}
+    const out=placed.map(b=>b.wl?{id:uid(),no:'',name:'隔板',cat:'n',tag:'',stage:true,wall:true,x:b.x,y:b.y,w:b.w,d:b.d}:b.kind==='stage'?{id:uid(),no:'',name:b.name,cat:'n',tag:'',stage:true,locked:true,x:b.x,y:b.y,w:b.w,d:b.d}
       :{id:uid(),no:b.no,name:b.kind==='empty'?'':shortName(b.name||''),cat:b.kind==='empty'?'n':catOf(b.col),tag:'',empty:b.kind==='empty'||undefined,x:b.x,y:b.y,w:b.w,d:b.d});
     if(seenF[F])rep.push({f:f.name,err:`跟「${seenF[F]}」都是 ${F}，以這一份為準`});seenF[F]=f.name;
     S.plans[F]=out;S.lim[F]={};S.off[F]=placed.off||{v:0,h:[0,0,0]};FLOORS[F].areas.forEach(a=>S.areas[a]=out.some(b=>b.no&&b.no[0]===a));
-    rep.push({f:f.name,F,outN:placed.outN||0,n:out.filter(b=>!b.empty&&!b.stage).length,e:out.filter(b=>b.empty).length,st:out.filter(b=>b.stage).length,u:Math.round(out.filter(b=>!b.stage).reduce((t,b)=>t+units(b),0)),A:FLOORS[F].areas.filter(a=>S.areas[a])})}
+    rep.push({f:f.name,F,outN:placed.outN||0,n:out.filter(b=>!b.empty&&!b.stage).length,e:out.filter(b=>b.empty).length,st:out.filter(b=>b.stage&&!b.wall).length,wl:out.filter(b=>b.wall).length,u:Math.round(out.filter(b=>!b.stage).reduce((t,b)=>t+units(b),0)),A:FLOORS[F].areas.filter(a=>S.areas[a])})}
   if(!rep.length)rep.push({f:files.map(f=>f.name).join('、'),err:'找不到攤位編號（南一 I～N、南二 P～S）'});
   const okR=rep.filter(r=>!r.err);if(!okR.length){hist.pop();return modal('匯入攤位圖',`<div class="note bad">${rep.map(r=>`${esc(r.f)}：${r.err}`).join('<br>')}</div>`)}
   S.started=true;lastGen=null;sel.clear();setFloor(okR[0].F);commit();syncBlank();fitHall();
