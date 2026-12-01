@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>攤位圖規劃台 V102</title>
+<title>攤位圖規劃台 V106</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -165,7 +165,7 @@ textarea.code{width:100%;min-height:90px;font:12px/1.45 ui-monospace,Consolas,mo
 </head>
 <body>
 <header>
-  <h1>攤位圖規劃台<small>V102</small></h1>
+  <h1>攤位圖規劃台<small>V106</small></h1>
   <div id="slots" role="group" aria-label="存檔"></div>
   <div class="seg" role="group" aria-label="館別" id="simSeg" hidden></div>
   <div class="seg" role="group" aria-label="樓層"><button data-floor="1F" title="1F 一樓展場">1F</button><button data-floor="4F" title="4F 雲端展場">4F</button></div>
@@ -581,20 +581,25 @@ function pilFit(objs,FC){if(!objs||!FC.pill||!FC.pill.length)return null;const s
     const fx=off(DX,PX),fy=off(DY,PY);if(fx.hit<Math.max(4,PX.length*0.6)||fy.hit<Math.max(4,(PY.length-(FC.pilRow||[]).length)*0.6))return;const err=fx.e+fy.e;if(!best||err<best.err)best={s:sc,ox:fx.o,oy:fy.o,err,n:g.length}});
   return best&&best.err<1.2?best:null}
 function pdfPlanPlaceN2(bs,FC,raw){{const r=pdfRot(bs,FC.areas),pf=!r&&raw?pilFit(raw.objs,FC):null;if(pf){const h2=v=>Math.round(v*2)/2;
-    const W=FC.wall,A=bs.map(b=>({...b,x:h2(b.x0/pf.s+pf.ox),y:h2(b.y0/pf.s+pf.oy),w:h2((b.x1-b.x0)/pf.s),d:h2((b.y1-b.y0)/pf.s)})).filter(b=>b.w>=1.4&&b.d>=1.4&&(b.kind!=='stage'||(b.w>=4&&b.d>=4&&b.w<=60&&b.d<=60)));
+    const W=FC.wall,A=bs.map(b=>{const x=h2(b.x0/pf.s+pf.ox),y=h2(b.y0/pf.s+pf.oy);return{...b,x,y,w:h2(b.x1/pf.s+pf.ox)-x,d:h2(b.y1/pf.s+pf.oy)-y}}).filter(b=>b.w>=1.4&&b.d>=1.4&&(b.kind!=='stage'||(b.w>=4&&b.d>=4&&b.w<=60&&b.d<=60)));
     /* 先只畫館內：攤位中心在牆外（東側走廊等）的先不放 */
     /* 柱子對完：這張圖的主走道如果跟館方標準位置不同（展覽常會挪 2～4m），就把館內主走道移到這張圖的位置，格線也跟著走道走 */
     let OFF=null;{const IN=A.filter(b=>b.kind!=='stage'&&b.x+b.w/2>W.x0&&b.x+b.w/2<W.x1&&b.y+b.d/2>W.y0&&b.y+b.d/2<W.y1);
-      const gaps=(k0,k1,lo,hi)=>{const st=0.25,g=[];let a=null;for(let v=lo;v<hi;v+=st){const m=v+st/2,c=IN.some(b=>b[k0]<=m&&m<b[k0]+b[k1]);if(!c&&a===null)a=v;if(c&&a!==null){if(v-a>=4.5)g.push((a+v)/2);a=null}}return g};
+      const gaps=(k0,k1,lo,hi,SET=IN)=>{const st=0.25,g=[];let a=null;for(let v=lo;v<hi;v+=st){const m=v+st/2,c=SET.some(b=>b[k0]<=m&&m<b[k0]+b[k1]);if(!c&&a===null)a=v;if(c&&a!==null){if(v-a>=4.5)g.push((a+v)/2);a=null}}return g};
       const per=(G,M)=>M.map(([a,b])=>{const c=(a+b)/2,n=G.reduce((p,q)=>Math.abs(q-c)<Math.abs(p-c)?q:p,1e9);return Math.abs(n-c)<=4.5?Math.round((n-c)*2)/2:0});
-      const h=per(gaps('y','d',W.y0,W.y1),FC.aisleY||[]),va=FC.vA?per(gaps('x','w',W.x0,W.x1),FC.vA):[];if(h.some(v=>v)||va.some(v=>v))OFF={v:0,h:h.concat([0,0,0]).slice(0,Math.max(3,h.length)),va}}
+      const h=per(gaps('y','d',W.y0,W.y1),FC.aisleY||[]);
+      /* 直向主走道：一段一段（主走道之間）找白色空隙，再取多數段都對得上的位置；整條找會被頭尾牆邊排的攤位擋住 */
+      let va=[];if(FC.vA){const sh=FC.bands.map(([a,b],i)=>[a+(h[i-1]||0),b+(h[i]||0)]);const votes=FC.vA.map(()=>({}));
+        sh.forEach(([y0,y1])=>{const SET=IN.filter(b=>b.y+b.d/2>=y0&&b.y+b.d/2<=y1);if(SET.length<4)return;const G=gaps('x','w',W.x0,W.x1,SET);
+          FC.vA.forEach(([a,b],j)=>{const c=(a+b)/2,n=G.reduce((p,q)=>Math.abs(q-c)<Math.abs(p-c)?q:p,1e9);if(Math.abs(n-c)<=4.5){const k=Math.round((n-c)*20)/20;votes[j][k]=(votes[j][k]||0)+1}})});
+        va=votes.map(v=>{const e=Object.entries(v).sort((p,q)=>q[1]-p[1]);return e.length?+e[0][0]:0})}if(h.some(v=>v)||va.some(v=>v))OFF={v:0,h:h.concat([0,0,0]).slice(0,Math.max(3,h.length)),va}}
     const isIn=b=>{const cx=b.x+b.w/2,cy=b.y+b.d/2;return cx>W.x0&&cx<W.x1&&cy>W.y0&&cy<W.y1},R=A.filter(b=>isIn(b)&&!(b.kind==='stage'&&/電箱/.test(b.name||'')));R.outN=A.filter(b=>!isIn(b)&&b.kind!=='stage').length;R.off=OFF;return R}}bs=rotBs(bs,pdfRot(bs,FC.areas));const ok=bs.filter(b=>b.kind!=='stage'),dims={};ok.forEach(b=>{const d=Math.round(Math.min(b.x1-b.x0,b.y1-b.y0)*10)/10;dims[d]=(dims[d]||0)+1});
   const DK=Object.keys(dims).map(Number).filter(d=>d>=6).sort((a,b)=>a-b);if(!DK.length)return null;const cnt=d=>DK.filter(e=>Math.abs(e-d)/d<0.04).reduce((t,e)=>t+dims[e],0),need=Math.max(5,ok.length*0.1);
   const X0=Math.min(...ok.map(b=>b.x0)),X1=Math.max(...ok.map(b=>b.x1)),Y0=Math.min(...ok.map(b=>b.y0)),Y1=Math.max(...ok.map(b=>b.y1)),W=FC.wall;
   /* 比例尺：一攤 3m 的寬度；如果照這個比例整張圖會超出館外，就縮到剛好放進牆內 */
   let s=(DK.find(d=>cnt(d)>=need)||DK[0])/3;const fit=Math.max((X1-X0)/(W.x1-W.x0-1),(Y1-Y0)/(W.y1-W.y0-1));if(s<fit)s=fit;
   const ox=(W.x0+W.x1)/2-(X0+X1)/2/s,oy=(W.y0+W.y1)/2-(Y0+Y1)/2/s,h2=v=>Math.round(v*2)/2;
-  return bs.map(b=>({...b,x:h2(b.x0/s+ox),y:h2(b.y0/s+oy),w:h2((b.x1-b.x0)/s),d:h2((b.y1-b.y0)/s)})).filter(b=>b.w>=1.4&&b.d>=1.4&&(b.kind!=='stage'||(b.w>=4&&b.d>=4&&b.w<=60&&b.d<=60)))}
+  return bs.map(b=>{const x=h2(b.x0/s+ox),y=h2(b.y0/s+oy);return{...b,x,y,w:h2(b.x1/s+ox)-x,d:h2(b.y1/s+oy)-y}}).filter(b=>b.w>=1.4&&b.d>=1.4&&(b.kind!=='stage'||(b.w>=4&&b.d>=4&&b.w<=60&&b.d<=60)))}
 /* 從攤位編號判斷是哪一館哪一層 */
 function pdfWhere(letters){const c=k=>[...k].reduce((t,a)=>t+(letters[a]||0),0),n1=c('IJKLMN'),n2=c('PQRS');
   if(n2>n1)return{V:'N2',F:c('PQ')>=c('RS')?'1F':'4F'};return{V:'N1',F:c('IJK')>=c('LMN')?'1F':'4F'}}
@@ -906,7 +911,7 @@ function build(o){
     if(cut.length){const big=cut.reduce((a,b)=>b.w*b.d>a.w*a.d?b:a);if(big.w>8&&big.d>3)h+=txt(big.x+big.w/2,big.y+big.d/2+0.6,'隔板外（不排攤位）',Math.min(2.4,big.w/9),{a:'middle',fill:'#6b7280',b:1})}}
   CZ(S.floor).forEach((z,i)=>{const c=S.cats.find(c=>c.id===z.cat)||{color:'#888',name:'?'};h+=`<g data-cz="${i}" style="pointer-events:${mode==='cz'?'all':'none'};cursor:pointer"><rect x="${z.x}" y="${z.y}" width="${z.w}" height="${z.d}" fill="${esc(c.color)}" fill-opacity="0.12" stroke="${esc(c.color)}" stroke-width="0.6" stroke-dasharray="1.2 0.7" style="filter:saturate(1.6) brightness(.8)"/>${txt(z.x+0.6,z.y+2,`${c.name}${z.hard?' 範圍（只能在框裡）':' 大概在這區'}`,1.6,{fill:'#333',b:1})}</g>`});
   h+=SITE_TOP;
-  if(mode==='aisle'&&!o.print){MAIN.forEach(a=>h+=`<rect x="${a.x}" y="${a.y}" width="${a.w}" height="${a.d}" fill="rgba(11,92,173,.10)" stroke="#0b5cad" stroke-width="0.3" stroke-dasharray="1 0.6" pointer-events="none"/>`);MAIN.slice(1).forEach(a=>h+=txt(FL.colX[1]/2,a.y+a.d/2+0.6,'↕ 拖曳上下移動',1.6,{a:'middle',fill:'#0b5cad',b:1}));h+=txt(FL.cx,FL.bands[1][0]+12,'↔ 拖曳',1.6,{a:'middle',fill:'#0b5cad',b:1,rot:90});const m=LIM();['t','b'].forEach(k=>{if(m[k]!=null)h+=txt(FL.colR[1]-12,m[k]+(k==='t'?-1:2.2),'↕ 拖曳隔牆',1.4,{a:'middle',fill:'#111',b:1})})}
+  if(mode==='aisle'&&!o.print){MAIN.forEach(a=>h+=`<rect x="${a.x}" y="${a.y}" width="${a.w}" height="${a.d}" fill="rgba(11,92,173,.10)" stroke="#0b5cad" stroke-width="0.3" stroke-dasharray="1 0.6" pointer-events="none"/>`);MAIN.slice(1).forEach(a=>h+=txt(FL.colX[1]/2,a.y+a.d/2+0.6,'↕ 拖曳上下移動',1.6,{a:'middle',fill:'#0b5cad',b:1}));(FL.cxs||[FL.cx]).forEach(cx=>h+=txt(cx,FL.bands[1][0]+12,'↔ 拖曳',1.6,{a:'middle',fill:'#0b5cad',b:1,rot:90}));const m=LIM();['t','b'].forEach(k=>{if(m[k]!=null)h+=txt(FL.colR[1]-12,m[k]+(k==='t'?-1:2.2),'↕ 拖曳隔牆',1.4,{a:'middle',fill:'#111',b:1})})}
   h+=txt((W.x0+W.x1)/2,W.y0-5,S.titles[S.floor]||FL.title,3.2,{a:'middle',fill:'#111',b:1});
   h+=txt(W.x1,W.y0-1.4,'此攤位圖僅供位置參考，非作為裝潢施工用途',1,{a:'end',fill:'#9aa0a8'});
   let lx=W.x0;S.cats.forEach(c=>{h+=`<rect x="${rd(lx)}" y="${W.y1+5}" width="1.5" height="1.5" fill="${esc(c.color)}" stroke="#888" stroke-width="0.08"/>`+txt(lx+2.1,W.y1+6.3,c.name,1.2,{fill:'#555'});lx+=3.6+tw(c.name)*1.2});
@@ -973,10 +978,10 @@ svg.addEventListener('pointerdown',e=>{
   if(mode!=='aisle'&&e.button===0&&e.altKey&&!space&&!(g&&byId(g.dataset.id)&&byId(g.dataset.id).wall)){const m=LIM(),W=FL.wall,rg=ranges(),tol=Math.max(0.5,7/svg.getScreenCTM().a),inx=p.x>=W.x0-1&&p.x<=W.x1+1;
     const et=m.t!=null?m.t:(rg.length&&rg[0][0]>W.y0+1?rg[0][0]:null),eb=m.b!=null?m.b:(rg.length&&rg[rg.length-1][1]<W.y1-1?rg[rg.length-1][1]:null);
     const hk=inx&&et!=null&&Math.abs(p.y-et)<tol?'lt':inx&&eb!=null&&Math.abs(p.y-eb)<tol?'lb':'';
-    if(hk){const o=S.off[S.floor];drag={t:'aisle',hits:[hk],k:hk,p0:p,base:{v:o.v||0,h:[...o.h],t:et,b:eb},before:JSON.stringify(S),moved:false};return}}
-  if(mode==='aisle'&&e.button===0&&!space){const hits=[];MAIN.forEach((a,i)=>{if(p.x>=a.x-1&&p.x<=a.x+a.w+1&&p.y>=a.y-1&&p.y<=a.y+a.d+1)hits.push(i===0?'v':'h'+(i-1))});
+    if(hk){const o=S.off[S.floor];drag={t:'aisle',hits:[hk],k:hk,p0:p,base:{v:o.v||0,h:[...o.h],va:[...(o.va||(FL.vA||[]).map(()=>0))],t:et,b:eb},before:JSON.stringify(S),moved:false};return}}
+  if(mode==='aisle'&&e.button===0&&!space){const hits=[];const nV=MAIN.filter(a=>a.v).length;MAIN.forEach((a,i)=>{if(p.x>=a.x-1&&p.x<=a.x+a.w+1&&p.y>=a.y-1&&p.y<=a.y+a.d+1)hits.push(a.v?'v'+i:'h'+(i-nV))});
     const m=LIM();if(m.t!=null&&Math.abs(p.y-m.t)<2)hits.unshift('lt');if(m.b!=null&&Math.abs(p.y-m.b)<2)hits.unshift('lb');
-    if(hits.length){const o=S.off[S.floor];drag={t:'aisle',hits,p0:p,base:{v:o.v||0,h:[...o.h],t:m.t,b:m.b},before:JSON.stringify(S),moved:false};return}}
+    if(hits.length){const o=S.off[S.floor];drag={t:'aisle',hits,p0:p,base:{v:o.v||0,h:[...o.h],va:[...(o.va||(FL.vA||[]).map(()=>0))],t:m.t,b:m.b},before:JSON.stringify(S),moved:false};return}}
   if(e.button===1||e.button===2||space||(mode!=='fill'&&!e.altKey)){drag={t:'pan',wp:p,cx:e.clientX,cy:e.clientY,v:{...view},k:1/svg.getScreenCTM().a,click:g?g.dataset.id:'',shift:e.shiftKey,dist:0,btn:e.button};svg.classList.add('grabbing');return}
   if(mode==='fill'){const q={x:snapV(p.x),y:snapV(p.y)};drag={t:'fill',p0:q,p1:q};return}
   e.preventDefault();
@@ -996,9 +1001,9 @@ svg.addEventListener('pointermove',e=>{
   if((mode==='wall'||mode==='lane')){WD.cur=snapW(p);if(drag&&drag.t==='wdraw'&&Math.hypot(WD.cur.x-drag.p0.x,WD.cur.y-drag.p0.y)>=1.5)drag.moved=true;wdPrev();if(drag&&drag.t==='wdraw')return}
   if(!drag)return;
   if(drag.t==='aisle'){const dx=p.x-drag.p0.x,dy=p.y-drag.p0.y;let k=drag.k;
-    if(!k){if(Math.hypot(dx,dy)<0.8)return;k=drag.hits.find(h=>h[0]==='l')||(drag.hits.length>1?(Math.abs(dx)>Math.abs(dy)?'v':drag.hits.find(h=>h[0]==='h')):drag.hits[0]);drag.k=k}
+    if(!k){if(Math.hypot(dx,dy)<0.8)return;k=drag.hits.find(h=>h[0]==='l')||(drag.hits.length>1?(Math.abs(dx)>Math.abs(dy)?drag.hits.find(h=>h[0]==='v'):drag.hits.find(h=>h[0]==='h'))||drag.hits[0]:drag.hits[0]);drag.k=k}
     const o=S.off[S.floor],B0=drag.base,st=v=>Math.round(v/1.5)*1.5;
-    if(k==='v'){const nv=rd(Math.max(-15,Math.min(15,B0.v+st(dx))));if(nv!==o.v){o.v=nv;drag.moved=true}}
+    if(k[0]==='v'){const j=+k.slice(1)||0;if(FLOORS[S.floor].vA){o.va=o.va||B0.va.slice();const nv=rd(Math.max(-12,Math.min(12,B0.va[j]+st(dx))));if(nv!==o.va[j]){const old=o.va[j];o.va[j]=nv;if(derive(FLOORS[S.floor],o).regs.some(([a,c])=>c-a<6))o.va[j]=old;else drag.moved=true}}else{const nv=rd(Math.max(-15,Math.min(15,B0.v+st(dx))));if(nv!==o.v){o.v=nv;drag.moved=true}}}
     else if(k[0]==='h'){const i=+k.slice(1),nv=rd(Math.max(-12,Math.min(12,B0.h[i]+st(dy))));if(nv!==o.h[i]){const old=o.h[i];o.h[i]=nv;S.offAuto=S.offAuto||{};S.offAuto[S.floor]=0;if(derive(FLOORS[S.floor],o).bands.some(([a,c])=>c-a<6))o.h[i]=old;else drag.moved=true}}
     else{const key=k==='lt'?'t':'b',nv=rd(B0[key]+Math.round(dy/3)*3),m=LIM();if(nv!==m[key]&&!(m[key]==null&&nv===B0[key])){S.lim[S.floor]={...m,[key]:nv};drag.moved=true}}
     setFloor(S.floor,true);cancelAnimationFrame(render.r);render.r=requestAnimationFrame(render);return}
@@ -1789,7 +1794,7 @@ function pdfPlanPlace(bs,FLc){bs=rotBs(bs,pdfRot(bs,FLc.areas));const ok=bs.filt
   /* 沒有正中間那條直向主走道、或橫向主走道（有些展會把走道排滿）：就用攤位範圍置中對齊 */
   const B0=FLc.bands[0][0],B1=FLc.bands[FLc.bands.length-1][1],WX=FLc.wall?(FLc.wall.x0+FLc.wall.x1)/2:cx;
   const ox=gx?cx-(gx[0]+gx[1])/2/s:WX-(X0+X1)/2/s,oy=best?best[1]:(B0+B1)/2-(Y0+Y1)/2/s,h2=v=>Math.round(v*2)/2;
-  const R=bs.map(b=>({...b,x:h2(b.x0/s+ox),y:h2(b.y0/s+oy),w:h2((b.x1-b.x0)/s),d:h2((b.y1-b.y0)/s)})).filter(b=>b.w>=1.4&&b.d>=1.4&&(b.kind!=='stage'||(b.w>=4&&b.d>=4)));
+  const R=bs.map(b=>{const x=h2(b.x0/s+ox),y=h2(b.y0/s+oy);return{...b,x,y,w:h2(b.x1/s+ox)-x,d:h2(b.y1/s+oy)-y}}).filter(b=>b.w>=1.4&&b.d>=1.4&&(b.kind!=='stage'||(b.w>=4&&b.d>=4)));
   /* 舞台／特殊區：太大（超過 60m）或底下蓋住攤位的，多半是整張圖的底色框或標題框，不要 */
   const bo=R.filter(b=>b.kind!=='stage');return R.filter(b=>b.kind!=='stage'||(b.w<=60&&b.d<=60&&b.w*b.d<=1800&&bo.filter(o=>o.x>=b.x-0.5&&o.y>=b.y-0.5&&o.x+o.w<=b.x+b.w+0.5&&o.y+o.d<=b.y+b.d+0.5).length<2))}
 
@@ -1992,7 +1997,7 @@ function settleSheet(back){const c=S.cost,A=AR().filter(a=>S.areas[a]);if(!A.len
         <tr><td colspan="6" class="r">尾款=實際使用攤位數 <u>${o.used}</u> 之80%${est}</td><td class="d">$</td><td class="r">${n(o.tail)}</td></tr>
         <tr><td colspan="6" class="r">5%VAT${est}</td><td class="d">$</td><td class="r">${n(o.vat)}</td></tr>
         <tr class="g"><td colspan="6" class="r">總場地費 (含稅)${est}</td><td class="d">$</td><td class="r">${n(o.tot)}</td></tr></table><div class="tag">(${i+1})</div></div>`});
-      const pages=[];for(let i=0;i<SH.length;i+=2)pages.push(SH.slice(i,i+2).join(''));
+      const pages=[SH.join('')];
       const CAL=(()=>{const f0=A.reduce((t,a)=>t+FEE[a][0],0),f1=A.reduce((t,a)=>t+FEE[a][1],0),o0=A.reduce((t,a)=>t+FEE[a][2],0),o1=A.reduce((t,a)=>t+FEE[a][3],0),lastShow=cd.filter(x=>x.type==='show').slice(-1)[0];
         const fee=x=>x.type==='show'?f1+(x.holi?A.reduce((t,a)=>t+Math.round(FEE[a][1]*0.05),0):0)+o1*x.ot+(x.io2?A.reduce((t,a)=>t+Math.round(FEE[a][2]*(x===lastShow&&c.outD===0?1.2:1)),0)*x.io2:0):(x.hr?A.reduce((t,a)=>t+Math.round(FEE[a][0]/9)*Math.max(4,+((c.pa||{})[a]||{}).hr||x.hr),0):AH(x).reduce((t,a)=>t+FEE[a][0],0))+AH(x).reduce((t,a)=>t+FEE[a][2],0)*x.ot,AH=x=>A.filter(a=>inHere(c,a,x));
         const extra=[];
@@ -2004,7 +2009,7 @@ function settleSheet(back){const c=S.cost,A=AR().filter(a=>S.areas[a]);if(!A.len
           else if(x.type==='out'){ln.push(x.hr?`按時 ${Math.max(4,x.hr)}h`:'整天');if(x.ot)ln.push(`加班 ${x.ot}h`)}else{if(AH(x).length<A.length)ln.push(`<b>只有 ${AH(x).join('、')} 區</b>`);if(x.ot)ln.push(`加班 ${x.ot}h`)}
           return `<td style="background:${BG[x.type]}"><div><b>${x.d.getMonth()+1}/${x.d.getDate()}</b> <span style="float:right">${TY[x.type]}</span></div><div class="cl">${ln.join('<br>')||'&nbsp;'}</div><div class="r">$${n(fee(x))}</div></td>`};
         return `<div class="cal"><div class="cap">檔期週曆（${esc(cfgName(A))}・每日場地費，未稅）<span style="float:right"><i class="lg" style="background:${BG.in}"></i>進場<i class="lg" style="background:${BG.show}"></i>展出<i class="lg" style="background:${BG.out}"></i>撤場</span></div><table><tr>${['一','二','三','四','五','六','日'].map((w,i)=>`<th${i>4?' style="color:#c00"':''}>星期${w}</th>`).join('')}</tr>${weeks.map(w=>`<tr>${w.map(cell).join('')}</tr>`).join('')}</table></div>`})();
-      if(pages.length)pages[0]+=CAL;
+      if(pages.length)pages[0]=CAL+pages[0];
       const head=`<table class="meta"><tr><td>活動名稱</td><td>${esc(c.info.name||'')}</td><td>場地開始租用日期</td><td class="r">${first.getFullYear()}/${first.getMonth()+1}/${first.getDate()}</td></tr>
         <tr><td>區域</td><td class="b">${fl}樓展場</td><td>場地結束租用日期</td><td class="r">${last.getFullYear()}/${last.getMonth()+1}/${last.getDate()}</td></tr>
         <tr><td>承租面積</td><td class="b">共計${n(tot)}個攤位</td><td>總使用天數</td><td class="r"><b>${days}</b> 天</td></tr>
@@ -2017,11 +2022,11 @@ function settleSheet(back){const c=S.cost,A=AR().filter(a=>S.areas[a]);if(!A.len
         .org{text-align:center;font-size:15px;line-height:1.5}.org small{font-size:12px}
         .ttl{text-align:center;font-size:20px;font-weight:700;border-top:3px double #000;border-bottom:1px solid #000;margin:4px 0 6px;padding:3px 0}.ttl small{font-size:12px;font-weight:400}
         .meta{width:100%;border-collapse:collapse;margin-bottom:26px;border-top:3px double #000;border-bottom:1px solid #000}.meta td{padding:2px 6px}.meta .b{color:#0b3ea8;font-weight:700}
-        .blk{position:relative;margin:22px 0 10px}.cap{font-size:13px;margin-bottom:2px}
+        .blk{position:relative;margin:16px 0 8px;page-break-inside:avoid;break-inside:avoid}.cap{font-size:13px;margin-bottom:2px}
         table.t,.blk table{width:100%;border-collapse:collapse;border:2px solid #000}.blk th,.blk td{border:1px solid #000;padding:2px 5px;font-weight:400}
         .blk th{text-align:center}.c{text-align:center}.r{text-align:right}.d{border-right:0!important;width:14px}.d+td{border-left:0!important}.n{width:22px}
         .g td{background:#e5e5e5}.tag{position:absolute;right:-26px;bottom:2px}
-        *{-webkit-print-color-adjust:exact;print-color-adjust:exact}.cal{margin-top:26px;page-break-inside:avoid}.lg{display:inline-block;width:12px;height:10px;border:1px solid #000;margin:0 3px 0 10px;vertical-align:-1px}.cal table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:11.5px}.cal th{border:1px solid #000;padding:2px;font-weight:400;background:#f5f5f5}.cal td{border:1px solid #000;padding:3px 4px;vertical-align:top;height:58px}.cal td.cn{color:#aaa;background:#fafafa}.cal .cl{font-size:10.5px;color:#444;min-height:26px;line-height:1.3}
+        *{-webkit-print-color-adjust:exact;print-color-adjust:exact}.cal{margin:0 0 6px;page-break-inside:avoid}.lg{display:inline-block;width:12px;height:10px;border:1px solid #000;margin:0 3px 0 10px;vertical-align:-1px}.cal table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:11.5px}.cal th{border:1px solid #000;padding:2px;font-weight:400;background:#f5f5f5}.cal td{border:1px solid #000;padding:3px 4px;vertical-align:top;height:58px}.cal td.cn{color:#aaa;background:#fafafa}.cal .cl{font-size:10.5px;color:#444;min-height:26px;line-height:1.3}
         .sum{text-align:right;font-size:14px;color:#0b3ea8;margin:20px 0 8px}.note{color:#c00;font-size:13px;line-height:1.7}
         </style></head><body>${pages.map((p,i)=>`<div class="page">${i===0?head:''}${p}${i===pages.length-1?foot:''}</div>`).join('')}</body></html>`;
       closeM();
