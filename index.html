@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>攤位圖規劃台 V131</title>
+<title>攤位圖規劃台 V132</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -167,7 +167,7 @@ textarea.code{width:100%;min-height:90px;font:12px/1.45 ui-monospace,Consolas,mo
 </head>
 <body>
 <header>
-  <h1>攤位圖規劃台<small>V131</small></h1>
+  <h1>攤位圖規劃台<small>V132</small></h1>
   <div id="slots" role="group" aria-label="存檔"></div><div class="hbr" aria-hidden="true"></div>
   <div class="seg" role="group" aria-label="館別" id="simSeg" hidden></div>
   <div class="seg" role="group" aria-label="樓層"><button data-floor="1F" title="1F 一樓展場">1F</button><button data-floor="4F" title="4F 雲端展場">4F</button></div>
@@ -506,9 +506,9 @@ const nmHit=(set,key)=>{if(!key)return '';let h=nmHit0(set,key);if(h)return h;co
 function refOv(r){if(!r.nm||!S.ex||!S.ex.length)return 0;const k=S.ex.length+':'+REFS.length;if(NMC.k!==k)NMC={k,m:new Map()};if(NMC.m.has(r.id))return NMC.m.get(r.id);
   const R1=new Set(r.nm.map(nmKey).filter(v=>v.length>=2&&!/^[\d.]+M?$/.test(v))),EX=S.ex.map(x=>nmKey(x.name)).filter(v=>v.length>=2);const hit=new Set();S.ex.forEach(x=>{const h=nmHit(R1,nmKey(x.name))||(x.en?nmHit(R1,nmKey(x.en)):'');if(h)hit.add(h)});const o=R1.size&&EX.length?Math.min(1,hit.size/Math.min(R1.size,EX.length)):0;NMC.m.set(r.id,o);return o}
 /* 匯入名單當下：拿名單公司名去比對圖庫每張舊圖，找出最像的那一場（當作去年的展） */
-function nameMatch(names){const EX=names.map(nmKey).filter(v=>v.length>=2),G=new Map();REFS.filter(r=>refUse(r)&&r.nm&&r.nm.length).forEach(r=>{const R1=new Set(r.nm.map(nmKey).filter(v=>v.length>=2&&!/^[\d.]+M?$/.test(v)));const hit=new Set();EX.forEach(v=>{const h=nmHit(R1,v);if(h)hit.add(h)});const k=tplKey(r),o=G.get(k)||{k,show:r.show,venue:r.venue,hit:0,ov:0};o.hit=Math.max(o.hit,hit.size);o.ov=Math.max(o.ov,R1.size&&EX.length?Math.min(1,hit.size/Math.min(R1.size,EX.length)):0);G.set(k,o)});
+function nameMatch(names){const EX=names.map(nmKey).filter(v=>v.length>=2),G=new Map();REFS.filter(r=>r.nm&&r.nm.length).forEach(r=>{const R1=new Set(r.nm.map(nmKey).filter(v=>v.length>=2&&!/^[\d.]+M?$/.test(v)));const hit=new Set();EX.forEach(v=>{const h=nmHit(R1,v);if(h)hit.add(h)});const k=tplKey(r),o=G.get(k)||{k,show:r.show,venue:r.venue,hit:0,ov:0};o.hit=Math.max(o.hit,hit.size);o.ov=Math.max(o.ov,R1.size&&EX.length?Math.min(1,hit.size/Math.min(R1.size,EX.length)):0);G.set(k,o)});
   return[...G.values()].sort((a,b)=>b.ov-a.ov||b.hit-a.hit)}
-function showByNames(){const L=REFS.filter(r=>refUse(r)&&r.show&&r.show!=='OT'&&refOv(r)>=0.15).sort((a,b)=>refOv(b)-refOv(a));return L.length?L[0].show:''}
+function showByNames(){const L=REFS.filter(r=>r.show&&r.show!=='OT'&&refOv(r)>=0.15).sort((a,b)=>refOv(b)-refOv(a));return L.length?L[0].show:''}
 /* 去年的位置：同一個展的舊圖（或名字對得上的舊圖）裡，每家公司的攤位中心，越新的年份越優先 */
 let PVC={k:'',m:{}};function prevPos(){const v=simV(),sh=curShow(),k=[v,sh,S.ex.length,REFS.length].join('|');if(PVC.k===k)return PVC.m;const m={};
   REFS.filter(r=>refUse(r)&&(r.venue||'N1')===v&&r.nm&&(r.show&&r.show===sh||refOv(r)>=0.15)).sort((a,b)=>(+a.year||0)-(+b.year||0)).forEach(r=>{const P=new Map();r.nm.forEach((n,i)=>{const kk=nmKey(n),q=r.rects[i];if(kk.length>=2&&q)P.set(kk,{f:r.floor,x:q[0]+q[2]/2,y:q[1]+q[3]/2})});const ks=new Set(P.keys());
@@ -650,7 +650,7 @@ function refsSection(){const V0=S.refV||simV(),L=REFS.filter(r=>(r.venue||'N1')=
     const mix=R.length>1?refMix(R,F):null,W=R.length>1?refWeights(R):new Map(R.map(r=>[r,1]));
     return `<div class="rfF"><h3>${F}</h3><ul class="rfL">
       ${mix?`<li><label><input type="radio" name="rf${F}" data-rfsel="mix" data-rff="${F}"${cur&&cur.mix?' checked':''}><b>綜合最佳排法</b><small>${esc(mix.note)}</small></label></li>`:''}
-      ${R.map(r=>`<li><label><input type="radio" name="rf${F}" data-rfsel="${r.id}" data-rff="${F}"${cur&&cur.id===r.id?' checked':''}>${refMini(r)}<span class="rfN"><b>${esc(r.name)}</b><small>${r.year||''}${mix?`・參考 ${Math.round(W.get(r)*100)}%`:''}${(r.off&&r.off.h.some(v=>v))?'・主走道有移':''}${r.stg&&r.stg.length?`・舞台 ${r.stg.map(([w,d])=>w+'×'+d).slice(0,3).join('、')}`:''}${(()=>{const q=refQuality(r),u=refUse(r);return `<br><span class="rfQ ${u?'ok':'no'}">${u?'✓ 採用':'✗ 不採用'}${q.why.length?'：'+esc(q.why.join('、')):''}${r.use!==undefined?'（手動）':''}</span>${q.note&&q.note.length?`<span class="hint" style="font-size:11px">・${esc(q.note.join('、'))}</span>`:''}`})()}</small></span></label>
+      ${R.map(r=>`<li><label><input type="radio" name="rf${F}" data-rfsel="${r.id}" data-rff="${F}"${cur&&cur.id===r.id?' checked':''}>${refMini(r)}<span class="rfN"><b>${esc(r.name)}</b><small>${r.year||''}${mix?`・參考 ${Math.round(W.get(r)*100)}%`:''}${(r.off&&r.off.h.some(v=>v))?'・主走道有移':''}${(()=>{const k=(r.nm||[]).filter(v=>String(v||'').trim().length>=2).length;return k<Math.max(10,(r.n||0)*0.3)?`<br><span class="rfQ no">⚠ 只讀到 ${k} 個廠商名稱，比對不到今年名單；請重新上傳這張 PDF（同名會直接取代）</span>`:`・讀到 ${k} 個廠商名`})()}${r.stg&&r.stg.length?`・舞台 ${r.stg.map(([w,d])=>w+'×'+d).slice(0,3).join('、')}`:''}${(()=>{const q=refQuality(r),u=refUse(r);return `<br><span class="rfQ ${u?'ok':'no'}">${u?'✓ 採用':'✗ 不採用'}${q.why.length?'：'+esc(q.why.join('、')):''}${r.use!==undefined?'（手動）':''}</span>${q.note&&q.note.length?`<span class="hint" style="font-size:11px">・${esc(q.note.join('、'))}</span>`:''}`})()}</small></span></label>
         <button class="btn ghost" style="padding:3px 8px;font-size:12px" data-rfuse="${r.id}">${refUse(r)?'不採用':'改成採用'}</button>
         <select data-rfshow="${r.id}" aria-label="這張是哪個展">${opt(r.show||'','哪個展？')}</select><button class="rfX" data-rfdel="${r.id}" title="刪除" aria-label="刪除 ${esc(r.name)}">✕</button></li>`).join('')}</ul></div>`};
   return `<div class="rfTop"><label>這次展覽 <select id="rf_show">${opt(S.gen.show||'',sh?`自動判斷：${showShort(sh)}`:'自動判斷（還認不出來）')}</select></label>
@@ -996,7 +996,7 @@ function shrinkOdd(out){let n=0;const solid=out.filter(b=>!b.lane&&!b.empty||b.s
 /* 名單跟圖庫某張舊圖（同館同樓層）的公司名重疊 ≥50%：當作去年（或今年）的同一個展，
    對得到名字、攤位大小一樣（或今年變小）的廠商，直接放回舊圖上的原位；其他廠商再照規則排進剩下的空間 */
 const BIGGER={};const lyMin=r=>{const sh=curShow();return sh&&r.show===sh?0.3:0.5};
-function lyPlace(f,list,LKf){const C=REFS.filter(r=>refUse(r)&&r.venue===simV()&&r.floor===f&&r.nm&&r.rects&&r.nm.length===r.rects.length).map(r=>({r,o:refOv(r)})).filter(o=>o.o>=lyMin(o.r)).sort((a,b)=>b.o-a.o||(b.r.year||0)-(a.r.year||0))[0];
+function lyPlace(f,list,LKf){const C=REFS.filter(r=>r.venue===simV()&&r.floor===f&&r.nm&&r.rects&&r.nm.length===r.rects.length).map(r=>({r,o:refOv(r)})).filter(o=>o.o>=lyMin(o.r)).sort((a,b)=>b.o-a.o||(b.r.year||0)-(a.r.year||0))[0];
   if(!C)return null;const r=C.r,ix=new Map();r.nm.forEach((n,i)=>{const k=nmKey(n);if(k.length>=2){if(!ix.has(k))ix.set(k,[]);ix.get(k).push(i)}});const R1=new Set(ix.keys()),usedI=new Set(),used=new Set(),out=[];
   const W=FL.wall,busy=LKf.concat(LKf.filter(b=>b.stage&&!b.wall).map(b=>({x:b.x-3,y:b.y-3,w:b.w+6,d:b.d+6}))).concat(MAIN).concat(unrented()).concat(wallCut(LKf)),near=(a,b)=>Math.abs(a-b)<0.3;
   for(const q of list){if(!q.name)continue;const h=nmHit(R1,nmKey(q.name))||(q.en?nmHit(R1,nmKey(q.en)):'');if(!h)continue;const i=(ix.get(h)||[]).find(i=>!usedI.has(i));if(i==null)continue;
@@ -1022,7 +1022,7 @@ function rescue(out,fail,fail0){let n=0;const Lk=(LOCKS||[]);
 function hallSplit(){const V=VENS();if(V.length<2||!S.gen.useEx||!S.ex)return null;
   const cap={};V.forEach(v=>{cap[v]=0;['1F','4F'].forEach(f=>{const L=FLB[v][f];if(!L||!L.areaY)return;L.areas.forEach(a=>{if(!S.areas[a]||!L.areaY[a])return;const y=L.areaY[a];cap[v]+=(y[1]-y[0])*(L.wall.x1-L.wall.x0)})})});
   const tot=V.reduce((t,v)=>t+cap[v],0);if(!tot)return null;const hk=V.join()+'|'+S.ex.map(x=>x.name+x.cw+'x'+x.cd).join(',').length+'|'+S.ex.length;if(S.hallKey===hk&&S.ex.every(x=>!(x.cw>0)||x.hall))return{cap,keep:1};S.hallKey=hk;S.ex.forEach(x=>delete x.hall);const items=S.ex.filter(x=>x.cw>0),uu=x=>x.cw*x.cd,U=items.reduce((t,x)=>t+uu(x),0),quota={},used={};V.forEach(v=>{quota[v]=U*cap[v]/tot;used[v]=0});
-  const LR={};V.forEach(v=>{LR[v]=new Set(REFS.filter(r=>refUse(r)&&r.venue===v&&r.nm&&r.nm.length&&refOv(r)>=lyMin(r)).flatMap(r=>r.nm.map(nmKey).filter(k=>k.length>=2)))});
+  const LR={};V.forEach(v=>{LR[v]=new Set(REFS.filter(r=>r.venue===v&&r.nm&&r.nm.length&&refOv(r)>=lyMin(r)).flatMap(r=>r.nm.map(nmKey).filter(k=>k.length>=2)))});
   const put=(x,v)=>{x.hall=v;used[v]+=uu(x)},rest=[],lyq=[];
   items.forEach(x=>{const p=String(x.pin||'');if(p.length===1&&V.includes(vOf(p)))return put(x,vOf(p));const k=nmKey(x.name||''),ke=x.en?nmKey(x.en):'',hv=V.filter(v=>LR[v].size&&(nmHit(LR[v],k)||(ke&&nmHit(LR[v],ke))));if(hv.length===1){lyq.push([x,hv[0]]);return}rest.push(x)});lyq.sort((a,b)=>uu(b[0])-uu(a[0])).forEach(([x,v])=>{if(used[v]+uu(x)<=quota[v]*1.03)put(x,v);else rest.push(x)});
   const byC={};rest.forEach(x=>(byC[x.cat]=byC[x.cat]||[]).push(x));const sm=L=>L.reduce((t,x)=>t+uu(x),0);
@@ -1052,7 +1052,7 @@ function generate(silent,relax=0,calib=null,depth=0,fin=false){S.started=true;ap
   else{const cap={},used={'1F':0,'4F':0};floors.forEach(f=>{const c=capFor(f);cap[f]=FLOORS[f].areas.filter(a=>S.areas[a]).reduce((t,a)=>t+c[a],0)||1});
 
     /* 去年同一個展（名單重疊 ≥50%）在哪一樓，今年就先排同一樓 */
-    const LYS=g.lastYear===false||relax>=3?[]:floors.map(f=>{const r=REFS.filter(r=>refUse(r)&&r.venue===simV()&&r.floor===f&&r.nm&&r.nm.length).map(r=>({r,o:refOv(r)})).filter(o=>o.o>=lyMin(o.r)).sort((a,b)=>b.o-a.o)[0];return r?{f,R1:new Set(r.r.nm.map(nmKey).filter(v=>v.length>=2))}:null}).filter(Boolean);
+    const LYS=g.lastYear===false||relax>=3?[]:floors.map(f=>{const r=REFS.filter(r=>r.venue===simV()&&r.floor===f&&r.nm&&r.nm.length).map(r=>({r,o:refOv(r)})).filter(o=>o.o>=lyMin(o.r)).sort((a,b)=>b.o-a.o)[0];return r?{f,R1:new Set(r.r.nm.map(nmKey).filter(v=>v.length>=2))}:null}).filter(Boolean);
     const lyF=q=>{if(!q.name||q.pin||!LYS.length)return '';const k=nmKey(q.name),ke=q.en?nmKey(q.en):'';const o=LYS.find(o=>nmHit(o.R1,k)||(ke&&nmHit(o.R1,ke)));return o?o.f:''};
     const PVf=g.prevPos===true?prevPos():{};const pf=q=>{{const lf=lyF(q);if(lf){q.lyf=1;return lf}}{const pv=q.name&&!q.pin?PVf[nmKey(q.name)]:null;if(pv&&floors.includes(pv.f)&&!czA[q.cat])return pv.f}if(!q.pin&&czA[q.cat]){const o=czA[q.cat],u=czU[q.cat]||(czU[q.cat]={}),fl=Object.keys(o);const f=fl.sort((a,b)=>(u[a]||0)/o[a]-(u[b]||0)/o[b])[0];if(czHard[q.cat]||(u[f]||0)+q.w*q.d<=o[f]){u[f]=(u[f]||0)+q.w*q.d;q.inCz=1;return f}const nf=fl.find(x=>used[x]+q.w*q.d/9<=cap[x]*0.92);if(nf)return nf}const f=q.pin?(q.pin.length===2?q.pin:fOf(q.pin)):pinF(S.cats.find(c=>c.id===q.cat));return floors.includes(f)?f:''},free=[];
     for(const q of reqs){const f=pf(q);if(f){parts[f].push(q);used[f]+=q.w*q.d/9}else free.push(q)}
@@ -2156,7 +2156,7 @@ function importXls(f){
     const sizes={};list.forEach(x=>sizes[x.u]=(sizes[x.u]||0)+1);
     const NMx=nameMatch(list.map(x=>x.name).concat(list.map(x=>x.en).filter(Boolean))),nm0=NMx[0];
     modal('匯入名單',`<div class="note">公司名稱用「<b>${esc(String(P.head[P.ni]||''))}</b>」欄${P.ei>=0?`（英文名「${esc(String(P.head[P.ei]||''))}」也拿來比對舊圖）`:''}；從工作表「<b>${esc(P.sn)}</b>」讀到 <b>${list.length}</b> 家、<b>${U}</b> 攤${zero?`（另有 ${zero} 家攤位數 0，略過）`:''}</div>
-      ${nm0&&nm0.ov>=0.15?`<div class="note" style="background:#eef6ee;border-color:#9cc79c">名單裡約 <b>${nm0.hit}</b> 家跟 <b>${esc(nm0.k)}</b>（${esc(showShort(nm0.show))}）的舊圖同名，相同約 <b>${Math.round(nm0.ov*100)}%</b>，會當作去年的展、照它的排法。要固定位置的廠商，排完再自己鎖。${NMx[1]&&NMx[1].ov>=0.15?`<br><span class="hint">其次像：${NMx.slice(1,3).filter(o=>o.ov>=0.15).map(o=>esc(o.k)+' '+Math.round(o.ov*100)+'%').join('、')}</span>`:''}</div>`:`<div class="note">圖庫裡沒有名字明顯相同的舊圖${nm0&&nm0.ov>0?`（最像的 ${esc(nm0.k)} 只有 ${Math.round(nm0.ov*100)}%）`:''}，會依檔名或展名判斷是哪個展。</div>`}
+      ${nm0&&nm0.ov>=0.15?`<div class="note" style="background:#eef6ee;border-color:#9cc79c">名單裡約 <b>${nm0.hit}</b> 家跟 <b>${esc(nm0.k)}</b>（${esc(showShort(nm0.show))}）的舊圖同名，相同約 <b>${Math.round(nm0.ov*100)}%</b>，會當作去年的展、照它的排法。要固定位置的廠商，排完再自己鎖。${NMx[1]&&NMx[1].ov>=0.15?`<br><span class="hint">其次像：${NMx.slice(1,3).filter(o=>o.ov>=0.15).map(o=>esc(o.k)+' '+Math.round(o.ov*100)+'%').join('、')}</span>`:''}</div>`:`<div class="note">圖庫裡沒有名字明顯相同的舊圖${nm0&&nm0.ov>0?`（最像的 ${esc(nm0.k)} 只有 ${Math.round(nm0.ov*100)}%）`:''}，會依檔名或展名判斷是哪個展。${(()=>{const sw=showOf(IMPNAME||'');const L=REFS.filter(r=>sw&&r.show===sw);if(!REFS.length)return '<br><b>圖庫目前是空的（雲端圖庫沒讀到）</b>，所以比對不到去年的展；請確認網路，或在「📚 歷年攤位圖庫」重新上傳舊圖。';return L.length?'<br>檔名看起來是 '+esc(showShort(sw))+'，圖庫裡同展的舊圖：'+L.map(r=>{const k=(r.nm||[]).filter(v=>String(v||'').trim().length>=2).length;return esc(r.name)+(k<10?'（<b>沒讀到廠商名稱</b>，請重新上傳這張）':'（'+k+' 個廠商名，跟名單相同 '+Math.round(refOv(r)*100)+'%）')}).join('、'):''})()}</div>`}
       <p class="hint">讀取欄位：${[P.ni,P.ui,P.ai,P.bi].filter(i=>i>=0).map(i=>esc(P.head[i])).join('、')}。公司名稱已截到「有限公司」之前，可以直接改。</p>
       <h3>展區 → 類別，可指定樓層或區</h3><table class="tier"><colgroup><col><col style="width:64px"><col style="width:70px"><col style="width:130px"></colgroup><tr><th>展區</th><th>家數</th><th>攤數</th><th>放在</th></tr>
       ${Object.entries(areas).map(([a,n])=>{const ex=S.cats.find(c=>c.name===a||a.includes(c.name)||c.name.includes(a));return`<tr><td style="text-align:left">${esc(a)}</td><td>${n}</td><td>${list.filter(x=>(x.area||'（無展區）')===a).reduce((t,x)=>t+x.u,0)}</td><td><select class="sel" data-ap="${esc(a)}" style="width:100%">${pinOpts(ex?ex.pin:'')}</select></td></tr>`}).join('')}</table>
