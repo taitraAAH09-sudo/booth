@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>攤位圖規劃台 V132</title>
+<title>攤位圖規劃台 V133</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -167,7 +167,7 @@ textarea.code{width:100%;min-height:90px;font:12px/1.45 ui-monospace,Consolas,mo
 </head>
 <body>
 <header>
-  <h1>攤位圖規劃台<small>V132</small></h1>
+  <h1>攤位圖規劃台<small>V133</small></h1>
   <div id="slots" role="group" aria-label="存檔"></div><div class="hbr" aria-hidden="true"></div>
   <div class="seg" role="group" aria-label="館別" id="simSeg" hidden></div>
   <div class="seg" role="group" aria-label="樓層"><button data-floor="1F" title="1F 一樓展場">1F</button><button data-floor="4F" title="4F 雲端展場">4F</button></div>
@@ -557,7 +557,7 @@ function gridify(zs,big){const r=refFor();if(!r)return zs;
     if(z.side==='L')z.fc=z.fe;else z.fe=z.fc;const R=Math.round((z.y1-z.y0)/CELL),b0=bi>=0?FL.bands[bi][0]:z.y0;
     z.cuts=((r.cuts||[])[bi]||[]).map(([a,b])=>[Math.round((b0+a-z.y0)/CELL),Math.round((b0+b-z.y0)/CELL)]).filter(c=>c[0]>=2&&c[1]<=R-2&&c[1]>c[0]);
     /* 島太長（超過 24m；攤位不夠時 18m、12m）就在正中間切一條 3m 橫走道，每個島大小差不多 */
-    if(!M15()){const mx=Math.round(SPLEN()/CELL),cs=z.cuts.slice().sort((a,b)=>a[0]-b[0]),add=[];let s0=0;const sp=(a,e)=>{if(e-a<=mx)return;const n=Math.min(Math.ceil((e-a+2)/(mx+2)),Math.floor((e-a+2)/6)),L=(e-a-2*(n-1))/n;let p=a;for(let i=1;i<n;i++){let m=a+Math.round(i*L+(i-1)*2);if(m-p<4||e-(m+2)<4)continue;add.push([m,m+2]);p=m+2}};[...cs,[R,R]].forEach(c=>{sp(s0,c[0]);s0=c[1]});
+    if(true){const mx=Math.round(SPLEN()/CELL),cs=z.cuts.slice().sort((a,b)=>a[0]-b[0]),add=[];let s0=0;const sp=(a,e)=>{if(e-a<=mx)return;const n=Math.min(Math.ceil((e-a+2)/(mx+2)),Math.floor((e-a+2)/6)),L=(e-a-2*(n-1))/n;let p=a;for(let i=1;i<n;i++){let m=a+Math.round(i*L+(i-1)*2);if(m-p<4||e-(m+2)<4)continue;add.push([m,m+2]);p=m+2}};[...cs,[R,R]].forEach(c=>{sp(s0,c[0]);s0=c[1]});
       if(add.length)z.cuts=z.cuts.concat(add).sort((a,b)=>a[0]-b[0])}z.grid=1});
   /* 大攤（短邊超過 9m）：把相鄰的 6m 島連同中間走道併成一條寬島給它（像 AP 的鼎坤、南晃），併的數量剛好夠放就好，優先靠十字路口 */
   const need=(big||[]).filter(v=>v>6+E).sort((a,b)=>b-a);let g=0;
@@ -1002,7 +1002,7 @@ function lyPlace(f,list,LKf){const C=REFS.filter(r=>r.venue===simV()&&r.floor===
   for(const q of list){if(!q.name)continue;const h=nmHit(R1,nmKey(q.name))||(q.en?nmHit(R1,nmKey(q.en)):'');if(!h)continue;const i=(ix.get(h)||[]).find(i=>!usedI.has(i));if(i==null)continue;
     const[x,y,w,d]=r.rects[i],qw=q.rw||q.w,qd=q.rdd||q.d;let bw,bd;
     if(near(qw,w)&&near(qd,d)){bw=qw;bd=qd}else if(near(qd,w)&&near(qw,d)){bw=qd;bd=qw}else if(qw<=w+0.1&&qd<=d+0.1){bw=qw;bd=qd}else if(qd<=w+0.1&&qw<=d+0.1){bw=qd;bd=qw}else if(w>=d===qw>=qd&&!BIGGER.no){bw=qw;bd=qd}else if(!BIGGER.no){bw=qd;bd=qw}else continue;
-    const b={id:uid(),no:'',name:q.name,cat:q.cat,tag:q.tag,x:rd(x),y:rd(y),w:rd(bw),d:rd(bd),ly:1};{const N=FL.strips&&FL.strips.N;if(N&&b.y<0&&b.y>N[0]-0.2&&b.d<=3.2)b.y=N[0]}
+    const b={id:uid(),no:'',name:q.name,cat:q.cat,tag:q.tag,x:rd(x),y:rd(y),w:rd(bw),d:rd(bd),ly:1};{const N=FL.strips&&FL.strips.N;if(N&&b.y<0&&b.y>N[0]-0.2&&b.d<=3.2)b.y=N[0]}{const RG=ranges(),cy=b.y+b.d/2,B0=FL.bands[0][0],B1=FL.bands[FL.bands.length-1][1];const okY=RG.some(([a,c])=>cy>=a-0.1&&cy<=c+0.1)||(cy<B0&&RG.some(([a])=>a<=B0+0.5))||(cy>B1&&RG.some(([,c])=>c>=B1-0.5));if(!okY)continue}
     if(b.x<W.x0-0.2||b.y<W.y0-0.2||b.x+b.w>W.x1+0.2||b.y+b.d>W.y1+0.2)continue;{const fr=()=>!busy.some(o=>ov(o,b)),x0=b.x,y0=b.y;if(!fr()){for(const[dx,dy]of[[0,-3],[0,3],[-3,0],[3,0],[0,-1.5],[0,1.5],[-1.5,0],[1.5,0],[-3,-3],[3,-3],[-3,3],[3,3]]){b.x=rd(x0+dx);b.y=rd(y0+dy);if(fr())break}if(!fr())continue}}
     out.push(b);busy.push(b);usedI.add(i);used.add(q)}
   return out.length?{out,used,ref:r.name,n:out.length,ov:C.o}:null}
@@ -1015,8 +1015,23 @@ function rescue(out,fail,fail0){let n=0;const Lk=(LOCKS||[]);
       const C=out.filter(o=>!o.lane&&ov(o,r));if(!C.length||C.some(o=>!o.empty||o.locked||o.name||o.x<r.x-E||o.y<r.y-E||o.x+o.w>r.x+r.w+E||o.y+o.d>r.y+r.d+E))continue;
       if(Math.abs(C.reduce((t,o)=>t+o.w*o.d,0)-w*d)>0.5)continue;if(MAIN.some(m=>ov(m,r))||Lk.some(l=>ov(l,r)))continue;
       const s0=sc.length?Math.hypot(r.x+w/2-cx,r.y+d/2-cy):0;if(s0<bs){bs=s0;best={r,C}}}
-    if(best){best.C.forEach(o=>out.splice(out.indexOf(o),1));out.push({id:uid(),no:'',name:q.name,cat:q.cat,tag:q.tag,x:best.r.x,y:best.r.y,w:best.r.w,d:best.r.d});fail.splice(k,1);n++}}
+    if(best){best.C.forEach(o=>out.splice(out.indexOf(o),1));out.push({id:uid(),no:'',name:q.name,cat:q.cat,tag:q.tag,x:best.r.x,y:best.r.y,w:best.r.w,d:best.r.d});fail.splice(k,1);n++;continue}
+    /* 還是沒有：大攤找一塊「空攤＋幾家小攤」剛好拼滿的位置，小攤先請出來、大攤放進去，再把小攤塞回其他空攤；塞不回去就還原 */
+    const small=o=>!o.lane&&!o.stage&&!o.wall&&!o.locked&&(o.empty||o.w*o.d<=18+E);let bb=null,bsc=1e9;const up=v=>Math.ceil(v/3-0.01)*3,dims2=dims.concat(dims.map(([w,d])=>[up(w),up(d)])).filter((v,i,a)=>a.findIndex(o=>o[0]===v[0]&&o[1]===v[1])===i);
+    for(const e of out.filter(o=>small(o)))for(const[w,d]of dims2)for(const[ox,oy]of[[0,0],[e.w-w,0],[0,e.d-d],[e.w-w,e.d-d]]){const r={x:rd(e.x+ox),y:rd(e.y+oy),w,d};
+      const C=out.filter(o=>!o.lane&&ov(o,r));if(!C.length||C.some(o=>!small(o)||o.x<r.x-E||o.y<r.y-E||o.x+o.w>r.x+r.w+E||o.y+o.d>r.y+r.d+E))continue;
+      if(Math.abs(C.reduce((t,o)=>t+o.w*o.d,0)-w*d)>0.5)continue;if(MAIN.some(m=>ov(m,r))||Lk.some(l=>ov(l,r)))continue;
+      const ev=C.filter(o=>!o.empty).length+C.filter(o=>o.ly).length*2,s0=ev*50+(sc.length?Math.hypot(r.x+w/2-cx,r.y+d/2-cy):0);if(s0<bsc){bsc=s0;bb={r,C}}}
+    if(!bb)continue;const snap=out.slice(),ev=bb.C.filter(o=>!o.empty);bb.C.forEach(o=>out.splice(out.indexOf(o),1));{const rw=q.rw||q.w,rdd=q.rdd||q.d,fw=Math.abs(bb.r.w-up(rw))<E&&Math.abs(bb.r.d-up(rdd))<E||Math.abs(bb.r.w-rw)<E?[rw,rdd]:[rdd,rw];out.push({id:uid(),no:'',name:q.name,cat:q.cat,tag:q.tag,x:bb.r.x,y:bb.r.y,w:Math.min(bb.r.w,fw[0]),d:Math.min(bb.r.d,fw[1])})}
+    const F2=ev.map(o=>({name:o.name,cat:o.cat,tag:o.tag,w:o.w,d:o.d}));const left=[...F2];rescue0(out,left);
+    if(left.length){out.length=0;snap.forEach(o=>out.push(o));continue}fail.splice(k,1);n++}
   return n}
+function rescue0(out,L){const Lk=(LOCKS||[]);for(let k=L.length-1;k>=0;k--){const q=L[k],dims=[[q.w,q.d],[q.d,q.w]];let best=null,bs=1e9;
+    const sc=out.filter(b=>!b.empty&&b.cat===q.cat&&!b.lane&&!b.stage),cx=sc.length?sc.reduce((t,b)=>t+b.x+b.w/2,0)/sc.length:0,cy=sc.length?sc.reduce((t,b)=>t+b.y+b.d/2,0)/sc.length:0;
+    for(const e of out.filter(b=>b.empty&&!b.locked&&!b.name))for(const[w,d]of dims)for(const[ox,oy]of[[0,0],[e.w-w,0],[0,e.d-d],[e.w-w,e.d-d]]){const r={x:rd(e.x+ox),y:rd(e.y+oy),w,d};
+      const C=out.filter(o=>!o.lane&&ov(o,r));if(!C.length||C.some(o=>!o.empty||o.locked||o.name||o.x<r.x-E||o.y<r.y-E||o.x+o.w>r.x+r.w+E||o.y+o.d>r.y+r.d+E))continue;
+      if(Math.abs(C.reduce((t,o)=>t+o.w*o.d,0)-w*d)>0.5)continue;if(MAIN.some(m=>ov(m,r))||Lk.some(l=>ov(l,r)))continue;const s0=sc.length?Math.hypot(r.x+w/2-cx,r.y+d/2-cy):0;if(s0<bs){bs=s0;best={r,C}}}
+    if(best){best.C.forEach(o=>out.splice(out.indexOf(o),1));out.push({id:uid(),no:'',name:q.name,cat:q.cat,tag:q.tag,x:best.r.x,y:best.r.y,w:best.r.w,d:best.r.d});L.splice(k,1)}}}
 /* 南一、南二都開：名單先分館，一家只會在一個館（不重複）。
    順序：指定區 → 去年在哪館（名單和舊圖重疊 ≥50%）→ 同展區盡量同一館，照兩館開的面積比例分 */
 function hallSplit(){const V=VENS();if(V.length<2||!S.gen.useEx||!S.ex)return null;
@@ -1069,11 +1084,12 @@ function generate(silent,relax=0,calib=null,depth=0,fin=false){S.started=true;ap
     const sl=f=>{const o=spInfo[f]||{},c=(cutInfo[f]&&cutInfo[f].c)||o.c||0;return c-(o.need||0)},fs=floors.slice().sort((a,b)=>sl(b)-sl(a));const SZ=stageSize(),LS=loungeSize();
     if(fs.length){if(!hasS)FEAT[fs[0]].push(['舞台區',[SZ,[15,12],[12,9],[9,9]]]);if(!hasL)FEAT[fs.length>1?fs[1]:fs[0]].push(['休息區',[LS,[12,9],[9,9],[9,6]]])}}
   const featInfo=[],featMiss=[];
+  {const ck=JSON.stringify(cutInfo);if(relax===0)window.__lastCut=ck;else if(relax===1&&ck===window.__lastCut&&ck!=='{}'){S.areas={...AREAS0};S.lim=JSON.parse(JSON.stringify(LIM0));['1F','4F'].forEach(f=>{if(S.lim[f]&&S.lim[f].auto)S.lim[f]={}});return generate(silent,2)}}
   const fail=[],per={},pinMiss=[],CZMISS={};let all=[],sealWarn=0;const gapInfo={m:0,a:0,g:0,t:0};
   for(const f of['1F','4F']){const fail0=fail.length;
     if(!floors.includes(f)){S.plans[f]=LK[f];continue}
     setFloor(f,true);SPREAD=(spInfo[f]||{}).k||0;HOT=hotFor(CV);if(cutInfo[f]&&cutInfo[f].wx!=null){const o=cutInfo[f];LK[f]=LK[f].concat([{id:uid(),no:'',name:'隔板',cat:'n',tag:'',stage:true,wall:true,auto:1,x:rd(o.wx-0.15),y:o.y0,w:0.3,d:rd(o.y1-o.y0)}])}LOCKS=LK[f].concat(LK[f].filter(b=>b.stage&&!b.wall).map(b=>({x:b.x-3,y:b.y-3,w:b.w+6,d:b.d+6}))).concat(wallCut(LK[f])).concat(unrented().filter(u=>u.side).map(u=>({...u,w:u.w+2.8})));STDOK=FL.n2&&(refFor(f)||{}).builtin?stdOK(f):null;
-    if(g.lastYear!==false&&relax<3){const ly=lyPlace(f,parts[f],LK[f]);if(ly){LK[f]=LK[f].concat(ly.out);LOCKS=LOCKS.concat(ly.out);parts[f]=parts[f].filter(q=>!ly.used.has(q));(gapInfo.ly=gapInfo.ly||[]).push(`${f} 照 ${ly.ref}（名單重疊 ${Math.round(ly.ov*100)}%）原位排 ${ly.n} 家`)}}
+    if(g.lastYear!==false&&relax<3&&!(calib&&calib.noLy&&calib.noLy.includes(f))){const ly=lyPlace(f,parts[f],LK[f]);if(ly){LK[f]=LK[f].concat(ly.out);LOCKS=LOCKS.concat(ly.out);parts[f]=parts[f].filter(q=>!ly.used.has(q));(gapInfo.ly=gapInfo.ly||[]).push(`${f} 照 ${ly.ref}（名單重疊 ${Math.round(ly.ov*100)}%）原位排 ${ly.n} 家`)}}
     const zs=gridify(laneSplit(buildZones(g),LK[f].filter(b=>b.lane)),parts[f].map(q=>Math.min(q.w,q.d))),out=LK[f].slice();
     /* 同類別集中：依類別需求比例，把區塊（由主十字往外）分給各類別 */
     const P0=HOT[0],nz=zs.filter(z=>!z.strip).map(z=>{const cx=(z.x0+z.x1)/2,cy=(z.y0+z.y1)/2;return{z,cx,cy,cap:(z.x1-z.x0)*(z.y1-z.y0)}});
@@ -1105,15 +1121,19 @@ function generate(silent,relax=0,calib=null,depth=0,fin=false){S.started=true;ap
     {const M=LK[f].filter(b=>b.stage&&!b.wall).map(b=>({x:b.x-2.9,y:b.y-2.9,w:b.w+5.8,d:b.d+5.8})),Z=wallCut(out).concat(unrented());for(let i=out.length-1;i>=0;i--){const b=out[i];if(b.empty&&!b.name&&!b.locked&&(Z.some(r=>ov(r,b))||M.some(r=>ov(r,b))))out.splice(i,1)}}
     gapInfo.odd=(gapInfo.odd||0)+shrinkOdd(out);
     LOCKS=[];if(g.number)autoNumber(out);
-    S.plans[f]=out;all=all.concat(out);const so=out.filter(b=>!b.empty);per[f]={n:so.length,u:rd(so.reduce((a,b)=>a+units(b),0))};
+    S.plans[f]=out;if(fail.length>fail0)(gapInfo.ff=gapInfo.ff||[]).push(f);all=all.concat(out);const so=out.filter(b=>!b.empty);per[f]={n:so.length,u:rd(so.reduce((a,b)=>a+units(b),0))};
   }
   g.isl=keep.isl;g.islW=keep.islW;SPREAD=0;
   const stay=floors.includes(cur);setFloor(stay?cur:floors[0],stay);sel.clear();
   const sold=all.filter(b=>!b.empty&&!b.stage);
   lastGen={n:sold.length,u:rd(sold.reduce((a,b)=>a+units(b),0)),e:all.length-sold.length,eu:rd(all.filter(b=>b.empty).reduce((a,b)=>a+units(b),0)),fail:fail.map(f=>f.name||f.tag),v:CV,pinWarn:(()=>{const w=Object.entries(CZMISS).map(([k,o])=>{const c=S.cats.find(c=>c.id===k)||{name:'?'},cap=Math.round(Object.values(czA[k]||{}).reduce((a,b)=>a+b,0)/9),need=Math.round((czNeed[k]||0)/9),fl=Object.keys(czA[k]||{});return `${c.name}：畫的範圍大約只排得下 ${cap} 攤，名單要 ${need} 攤，有 ${o.n} 家放不下（最大 ${o.sz}）。範圍${fl.length?`只畫在 ${fl.join('、')}`:''}；請把範圍拉大、在另一層也框一塊，或點範圍改成「大概在這區」（太多就長到旁邊）。`}).concat(pinMiss).concat(reqs.filter(q=>q.pin&&!(q.pin.length===2?floors.includes(q.pin):S.areas[q.pin])).map(q=>`${q.name} 指定 ${q.pin}${q.pin.length===1?' 區':''}，但那裡沒開，先排到其他地方`));S.cats.forEach(c=>{const A0=pinA(c),F0=pinF(c);if(!c.pin)return;let tot=0,out=0;['1F','4F'].forEach(f=>(S.plans[f]||[]).forEach(b=>{if(b.cat!==c.id||b.empty)return;tot++;const fy=b.y+b.d/2,ok=f===F0&&(!A0||(fy>=FLOORS[f].areaY[A0][0]&&fy<FLOORS[f].areaY[A0][1]));if(!ok)out++}));if(out)w.push(`${c.name} 指定 ${pinLabel(c.pin)}，放不下 ${out}／${tot} 家，已排到旁邊`)});return w})(),per:floors.length>1?per:null};
-  const cutOn=Object.keys(cutInfo).length||Object.values(spInfo).some(o=>o.k);if(fail.length&&relax<3&&((relax<2&&cutOn)||gapInfo.ly)){S.areas={...AREAS0};S.lim=LIM0;['1F','4F'].forEach(f=>{if(S.lim[f]&&S.lim[f].auto)S.lim[f]={}});CAPC_clear&&CAPC_clear();return generate(silent,relax<2&&cutOn?relax+1:3)}
+  /* 照去年原位排、隔板又收著，大攤卡住時：只在卡住的那層改成不照原位（其他層照舊、隔板照收）再排一次 */
+  if(fail.length&&relax===0&&!(calib&&calib.noLy)&&gapInfo.ff&&gapInfo.ly){S.areas={...AREAS0};S.lim=JSON.parse(JSON.stringify(LIM0));['1F','4F'].forEach(f=>{if(S.lim[f]&&S.lim[f].auto)S.lim[f]={}});return generate(silent,0,{...(calib||{}),noLy:gapInfo.ff.slice()},depth)}
+  /* 這層放不下的，試試另一層的空攤（或請幾家小攤讓位） */
+  if(fail.length&&floors.length>1){for(const f of floors){if(!fail.length)break;setFloor(f,true);LOCKS=unrented().concat(wallCut(S.plans[f]));const n=rescue(S.plans[f],fail,0);if(n)gapInfo.rs=(gapInfo.rs||0)+n}LOCKS=[];setFloor(cur,true)}
+  const cutOn=Object.keys(cutInfo).length||Object.values(spInfo).some(o=>o.k);if(fail.length&&relax<3&&((relax<2&&cutOn)||gapInfo.ly)){S.areas={...AREAS0};S.lim=LIM0;['1F','4F'].forEach(f=>{if(S.lim[f]&&S.lim[f].auto)S.lim[f]={}});CAPC_clear&&CAPC_clear();return generate(silent,relax<2&&cutOn?(fail.every(q=>q.w*q.d>=36-E)?2:relax+1):3)}
 
-  commit();if(!silent)toast(`已配置 ${sold.length} 家${floors.length>1?`（1F ${per['1F'].n}、4F ${per['4F'].n}）`:''}${fail.length?`，${fail.length} 家放不下`:''}${sealWarn?`，${sealWarn} 家四面被包住開不了面，請手動調整`:''}${gapInfo.m||gapInfo.a?`；島裡縫隙推齊 ${gapInfo.m} 處、空洞補成空攤 ${gapInfo.a} 格`:''}${featInfo.length?`；${VEN[simV()].s}放了 ${featInfo.join('、')}（四周留 3m 走道，可拖、可刪）`:''}${featMiss.length?`；${featMiss.join('、')} 找不到夠大的空位，請用「畫展區範圍」自己畫`:''}${gapInfo.rs?`；${gapInfo.rs} 家用相鄰空攤併成一塊擺進去`:''}${gapInfo.ly?`；${gapInfo.ly.join('、')}（位置可自己再拖）`:''}${gapInfo.odd?`；${gapInfo.odd} 家邊長 1.5m 的攤位自成一塊，走道照樣對齊`:''}${gapInfo.pe?`；島頭整排空攤 ${gapInfo.pe} 格拿掉改成走道`:''}${gapInfo.fb?`；主走道旁 ${gapInfo.fb} 組小攤和大攤對調`:''}${gapInfo.g?`；${gapInfo.g} 攤邊長多 1.5m 把縫補掉（TM／PL）`:''}${gapInfo.t?`；${gapInfo.t} 個島照標準模組重拼`:''}${Object.entries(spInfo).filter(([f,o])=>o.k||o.man).map(([f,o])=>(o.man?`；${f} 照設定切成 ${SPL[o.k]}m 小區塊`:`；${f} 攤位不夠，多切橫走道撐場面（島長 ${SPL[o.k]}m）`)).join('')}${Object.keys(cutInfo).length?`；${Object.entries(cutInfo).map(([f,o])=>`${f} 用隔板收掉約 ${o.cap0-o.c} 格`).join('、')}（隔牆可拖曳調整）`:''}`);
+  commit();if(!silent)toast(`已配置 ${sold.length} 家${floors.length>1?`（1F ${per['1F'].n}、4F ${per['4F'].n}）`:''}${fail.length?`，${fail.length} 家放不下`:''}${sealWarn?`，${sealWarn} 家四面被包住開不了面，請手動調整`:''}${gapInfo.m||gapInfo.a?`；島裡縫隙推齊 ${gapInfo.m} 處、空洞補成空攤 ${gapInfo.a} 格`:''}${featInfo.length?`；${VEN[simV()].s}放了 ${featInfo.join('、')}（四周留 3m 走道，可拖、可刪）`:''}${featMiss.length?`；${featMiss.join('、')} 找不到夠大的空位，請用「畫展區範圍」自己畫`:''}${gapInfo.rs?`；${gapInfo.rs} 家用相鄰空攤併成一塊擺進去`:''}${gapInfo.ly?`；${gapInfo.ly.join('、')}（位置可自己再拖）`:''}${calib&&calib.noLy?`；${calib.noLy.join('、')} 照去年原位會有大攤放不下，這層改成照規則重排`:''}${gapInfo.odd?`；${gapInfo.odd} 家邊長 1.5m 的攤位自成一塊，走道照樣對齊`:''}${gapInfo.pe?`；島頭整排空攤 ${gapInfo.pe} 格拿掉改成走道`:''}${gapInfo.fb?`；主走道旁 ${gapInfo.fb} 組小攤和大攤對調`:''}${gapInfo.g?`；${gapInfo.g} 攤邊長多 1.5m 把縫補掉（TM／PL）`:''}${gapInfo.t?`；${gapInfo.t} 個島照標準模組重拼`:''}${Object.entries(spInfo).filter(([f,o])=>o.k||o.man).map(([f,o])=>(o.man?`；${f} 照設定切成 ${SPL[o.k]}m 小區塊`:`；${f} 攤位不夠，多切橫走道撐場面（島長 ${SPL[o.k]}m）`)).join('')}${Object.keys(cutInfo).length?`；${Object.entries(cutInfo).map(([f,o])=>`${f} 用隔板收掉約 ${o.cap0-o.c} 格`).join('、')}（隔牆可拖曳調整）`:''}`);
 }
 
 /* ===== drawing ===== */
