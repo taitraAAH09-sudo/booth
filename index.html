@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>攤位圖規劃台 V130</title>
+<title>攤位圖規劃台 V131</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -167,7 +167,7 @@ textarea.code{width:100%;min-height:90px;font:12px/1.45 ui-monospace,Consolas,mo
 </head>
 <body>
 <header>
-  <h1>攤位圖規劃台<small>V130</small></h1>
+  <h1>攤位圖規劃台<small>V131</small></h1>
   <div id="slots" role="group" aria-label="存檔"></div><div class="hbr" aria-hidden="true"></div>
   <div class="seg" role="group" aria-label="館別" id="simSeg" hidden></div>
   <div class="seg" role="group" aria-label="樓層"><button data-floor="1F" title="1F 一樓展場">1F</button><button data-floor="4F" title="4F 雲端展場">4F</button></div>
@@ -500,9 +500,11 @@ function refFor(f,v){f=f||S.floor;v=v||simV();const g=S.gen;if(g.refOff)return n
 const nmKey=t=>String(t||'').replace(/\s+/g,'').replace(/(股份)?有限公司|公司$/g,'').toUpperCase();
 let NMC={k:'',m:new Map()};
 /* 舊圖上常只寫簡稱（鼎坤），名單是全名（鼎坤塑膠機械）：全名開頭等於簡稱就算同一家 */
-const nmHit=(set,key)=>{if(set.has(key))return key;for(let L=Math.min(8,key.length-1);L>=2;L--){const p=key.slice(0,L);if(set.has(p))return p}return ''};
+const nmHit0=(set,key)=>{if(set.has(key))return key;for(let L=Math.min(8,key.length-1);L>=2;L--){const p=key.slice(0,L);if(set.has(p))return p}return ''};
+const nmHit=(set,key)=>{if(!key)return '';let h=nmHit0(set,key);if(h)return h;const k2=key.replace(/^(台灣|臺灣|中華|TAIWAN)/,'');if(k2!==key&&k2.length>=2){h=nmHit0(set,k2);if(h)return h}
+  if(key.length>=4&&/[\u4e00-\u9fff]/.test(key)){for(const s of set)if(s.length>=3&&/[\u4e00-\u9fff]/.test(s)&&key.includes(s))return s}return ''};
 function refOv(r){if(!r.nm||!S.ex||!S.ex.length)return 0;const k=S.ex.length+':'+REFS.length;if(NMC.k!==k)NMC={k,m:new Map()};if(NMC.m.has(r.id))return NMC.m.get(r.id);
-  const R1=new Set(r.nm.map(nmKey).filter(v=>v.length>=2&&!/^[\d.]+M?$/.test(v))),EX=S.ex.map(x=>nmKey(x.name)).filter(v=>v.length>=2);const hit=new Set();EX.forEach(v=>{const h=nmHit(R1,v);if(h)hit.add(h)});const o=R1.size&&EX.length?Math.min(1,hit.size/Math.min(R1.size,EX.length)):0;NMC.m.set(r.id,o);return o}
+  const R1=new Set(r.nm.map(nmKey).filter(v=>v.length>=2&&!/^[\d.]+M?$/.test(v))),EX=S.ex.map(x=>nmKey(x.name)).filter(v=>v.length>=2);const hit=new Set();S.ex.forEach(x=>{const h=nmHit(R1,nmKey(x.name))||(x.en?nmHit(R1,nmKey(x.en)):'');if(h)hit.add(h)});const o=R1.size&&EX.length?Math.min(1,hit.size/Math.min(R1.size,EX.length)):0;NMC.m.set(r.id,o);return o}
 /* 匯入名單當下：拿名單公司名去比對圖庫每張舊圖，找出最像的那一場（當作去年的展） */
 function nameMatch(names){const EX=names.map(nmKey).filter(v=>v.length>=2),G=new Map();REFS.filter(r=>refUse(r)&&r.nm&&r.nm.length).forEach(r=>{const R1=new Set(r.nm.map(nmKey).filter(v=>v.length>=2&&!/^[\d.]+M?$/.test(v)));const hit=new Set();EX.forEach(v=>{const h=nmHit(R1,v);if(h)hit.add(h)});const k=tplKey(r),o=G.get(k)||{k,show:r.show,venue:r.venue,hit:0,ov:0};o.hit=Math.max(o.hit,hit.size);o.ov=Math.max(o.ov,R1.size&&EX.length?Math.min(1,hit.size/Math.min(R1.size,EX.length)):0);G.set(k,o)});
   return[...G.values()].sort((a,b)=>b.ov-a.ov||b.hit-a.hit)}
@@ -927,7 +929,7 @@ function autoRest(){const g=S.gen,exs=g.useEx?S.ex.filter(x=>x.cw>0):[];
   const N=+g.total||0,U=+g.totalU||0,rn=N-tn;if(!N||rn<=0)return{n2:0,n1:0,rn,tn,tu,over:U?U-tu:0};
   const ru=U?U-tu:rn,n2=Math.max(0,Math.min(rn,Math.round(ru-rn))),n1=rn-n2;return{n2,n1,rn,tn,tu,over:U?ru-(2*n2+n1):0}}
 function buildReqs(){const g=S.gen,reqs=[],ar=autoRest();
-  const H2=VENS().length>1&&g.useEx;if(g.useEx)S.ex.forEach(x=>{if(x.cw>0&&(!H2||!x.hall||x.hall===simV()))reqs.push({w:x.cw*3,d:x.cd*3,name:x.name,cat:x.cat||g.tiers[0]?.cat||'n',tag:'',pin:x.pin||''})});
+  const H2=VENS().length>1&&g.useEx;if(g.useEx)S.ex.forEach(x=>{if(x.cw>0&&(!H2||!x.hall||x.hall===simV()))reqs.push({w:x.cw*3,d:x.cd*3,name:x.name,en:x.en||'',cat:x.cat||g.tiers[0]?.cat||'n',tag:'',pin:x.pin||''})});
   g.tiers.forEach(t=>{for(let i=0;i<t.n;i++)reqs.push({w:t.cw*3,d:t.cd*3,name:'',cat:t.cat,tag:`${rd(t.cw*t.cd)}攤`})});
   for(let i=0;i<ar.n2;i++)reqs.push({w:6,d:3,name:'',cat:g.autoCat,tag:'2攤'});for(let i=0;i<ar.n1;i++)reqs.push({w:3,d:3,name:'',cat:g.autoCat,tag:'1攤'});
   reqs.forEach((r,i)=>{r.i=i;const up=v=>Math.ceil(v/3-0.01)*3;if((Math.abs(r.w-up(r.w))>0.1||Math.abs(r.d-up(r.d))>0.1)&&up(r.w)*up(r.d)<=54){r.rw=r.w;r.rdd=r.d;r.w=up(r.w);r.d=up(r.d)}});return reqs.sort((a,b)=>b.w*b.d-a.w*a.d||(b.name?1:0)-(a.name?1:0)||a.i-b.i)}
@@ -993,10 +995,11 @@ function shrinkOdd(out){let n=0;const solid=out.filter(b=>!b.lane&&!b.empty||b.s
   return n}
 /* 名單跟圖庫某張舊圖（同館同樓層）的公司名重疊 ≥50%：當作去年（或今年）的同一個展，
    對得到名字、攤位大小一樣（或今年變小）的廠商，直接放回舊圖上的原位；其他廠商再照規則排進剩下的空間 */
-const BIGGER={};function lyPlace(f,list,LKf){const C=REFS.filter(r=>refUse(r)&&r.venue===simV()&&r.floor===f&&r.nm&&r.rects&&r.nm.length===r.rects.length).map(r=>({r,o:refOv(r)})).filter(o=>o.o>=0.5).sort((a,b)=>b.o-a.o||(b.r.year||0)-(a.r.year||0))[0];
+const BIGGER={};const lyMin=r=>{const sh=curShow();return sh&&r.show===sh?0.3:0.5};
+function lyPlace(f,list,LKf){const C=REFS.filter(r=>refUse(r)&&r.venue===simV()&&r.floor===f&&r.nm&&r.rects&&r.nm.length===r.rects.length).map(r=>({r,o:refOv(r)})).filter(o=>o.o>=lyMin(o.r)).sort((a,b)=>b.o-a.o||(b.r.year||0)-(a.r.year||0))[0];
   if(!C)return null;const r=C.r,ix=new Map();r.nm.forEach((n,i)=>{const k=nmKey(n);if(k.length>=2){if(!ix.has(k))ix.set(k,[]);ix.get(k).push(i)}});const R1=new Set(ix.keys()),usedI=new Set(),used=new Set(),out=[];
   const W=FL.wall,busy=LKf.concat(LKf.filter(b=>b.stage&&!b.wall).map(b=>({x:b.x-3,y:b.y-3,w:b.w+6,d:b.d+6}))).concat(MAIN).concat(unrented()).concat(wallCut(LKf)),near=(a,b)=>Math.abs(a-b)<0.3;
-  for(const q of list){if(!q.name)continue;const h=nmHit(R1,nmKey(q.name));if(!h)continue;const i=(ix.get(h)||[]).find(i=>!usedI.has(i));if(i==null)continue;
+  for(const q of list){if(!q.name)continue;const h=nmHit(R1,nmKey(q.name))||(q.en?nmHit(R1,nmKey(q.en)):'');if(!h)continue;const i=(ix.get(h)||[]).find(i=>!usedI.has(i));if(i==null)continue;
     const[x,y,w,d]=r.rects[i],qw=q.rw||q.w,qd=q.rdd||q.d;let bw,bd;
     if(near(qw,w)&&near(qd,d)){bw=qw;bd=qd}else if(near(qd,w)&&near(qw,d)){bw=qd;bd=qw}else if(qw<=w+0.1&&qd<=d+0.1){bw=qw;bd=qd}else if(qd<=w+0.1&&qw<=d+0.1){bw=qd;bd=qw}else if(w>=d===qw>=qd&&!BIGGER.no){bw=qw;bd=qd}else if(!BIGGER.no){bw=qd;bd=qw}else continue;
     const b={id:uid(),no:'',name:q.name,cat:q.cat,tag:q.tag,x:rd(x),y:rd(y),w:rd(bw),d:rd(bd),ly:1};{const N=FL.strips&&FL.strips.N;if(N&&b.y<0&&b.y>N[0]-0.2&&b.d<=3.2)b.y=N[0]}
@@ -1019,9 +1022,9 @@ function rescue(out,fail,fail0){let n=0;const Lk=(LOCKS||[]);
 function hallSplit(){const V=VENS();if(V.length<2||!S.gen.useEx||!S.ex)return null;
   const cap={};V.forEach(v=>{cap[v]=0;['1F','4F'].forEach(f=>{const L=FLB[v][f];if(!L||!L.areaY)return;L.areas.forEach(a=>{if(!S.areas[a]||!L.areaY[a])return;const y=L.areaY[a];cap[v]+=(y[1]-y[0])*(L.wall.x1-L.wall.x0)})})});
   const tot=V.reduce((t,v)=>t+cap[v],0);if(!tot)return null;const hk=V.join()+'|'+S.ex.map(x=>x.name+x.cw+'x'+x.cd).join(',').length+'|'+S.ex.length;if(S.hallKey===hk&&S.ex.every(x=>!(x.cw>0)||x.hall))return{cap,keep:1};S.hallKey=hk;S.ex.forEach(x=>delete x.hall);const items=S.ex.filter(x=>x.cw>0),uu=x=>x.cw*x.cd,U=items.reduce((t,x)=>t+uu(x),0),quota={},used={};V.forEach(v=>{quota[v]=U*cap[v]/tot;used[v]=0});
-  const LR={};V.forEach(v=>{LR[v]=new Set(REFS.filter(r=>refUse(r)&&r.venue===v&&r.nm&&r.nm.length&&refOv(r)>=0.5).flatMap(r=>r.nm.map(nmKey).filter(k=>k.length>=2)))});
+  const LR={};V.forEach(v=>{LR[v]=new Set(REFS.filter(r=>refUse(r)&&r.venue===v&&r.nm&&r.nm.length&&refOv(r)>=lyMin(r)).flatMap(r=>r.nm.map(nmKey).filter(k=>k.length>=2)))});
   const put=(x,v)=>{x.hall=v;used[v]+=uu(x)},rest=[],lyq=[];
-  items.forEach(x=>{const p=String(x.pin||'');if(p.length===1&&V.includes(vOf(p)))return put(x,vOf(p));const k=nmKey(x.name||''),hv=V.filter(v=>LR[v].size&&nmHit(LR[v],k));if(hv.length===1){lyq.push([x,hv[0]]);return}rest.push(x)});lyq.sort((a,b)=>uu(b[0])-uu(a[0])).forEach(([x,v])=>{if(used[v]+uu(x)<=quota[v]*1.03)put(x,v);else rest.push(x)});
+  items.forEach(x=>{const p=String(x.pin||'');if(p.length===1&&V.includes(vOf(p)))return put(x,vOf(p));const k=nmKey(x.name||''),ke=x.en?nmKey(x.en):'',hv=V.filter(v=>LR[v].size&&(nmHit(LR[v],k)||(ke&&nmHit(LR[v],ke))));if(hv.length===1){lyq.push([x,hv[0]]);return}rest.push(x)});lyq.sort((a,b)=>uu(b[0])-uu(a[0])).forEach(([x,v])=>{if(used[v]+uu(x)<=quota[v]*1.03)put(x,v);else rest.push(x)});
   const byC={};rest.forEach(x=>(byC[x.cat]=byC[x.cat]||[]).push(x));const sm=L=>L.reduce((t,x)=>t+uu(x),0);
   Object.values(byC).sort((a,b)=>sm(b)-sm(a)).forEach(L=>{L.sort((a,b)=>uu(b)-uu(a));const have={};V.forEach(v=>have[v]=items.filter(x=>x.hall===v&&x.cat===L[0].cat).length);
     L.forEach(x=>{const ord=V.slice().sort((a,b)=>have[b]-have[a]||(used[a]/quota[a])-(used[b]/quota[b]));const v=ord.find(v=>used[v]+uu(x)<=quota[v]*1.03)||V.slice().sort((a,b)=>used[a]/quota[a]-used[b]/quota[b])[0];put(x,v);have[v]++})});
@@ -1049,8 +1052,8 @@ function generate(silent,relax=0,calib=null,depth=0,fin=false){S.started=true;ap
   else{const cap={},used={'1F':0,'4F':0};floors.forEach(f=>{const c=capFor(f);cap[f]=FLOORS[f].areas.filter(a=>S.areas[a]).reduce((t,a)=>t+c[a],0)||1});
 
     /* 去年同一個展（名單重疊 ≥50%）在哪一樓，今年就先排同一樓 */
-    const LYS=g.lastYear===false||relax>=3?[]:floors.map(f=>{const r=REFS.filter(r=>refUse(r)&&r.venue===simV()&&r.floor===f&&r.nm&&r.nm.length).map(r=>({r,o:refOv(r)})).filter(o=>o.o>=0.5).sort((a,b)=>b.o-a.o)[0];return r?{f,R1:new Set(r.r.nm.map(nmKey).filter(v=>v.length>=2))}:null}).filter(Boolean);
-    const lyF=q=>{if(!q.name||q.pin||!LYS.length)return '';const k=nmKey(q.name);const o=LYS.find(o=>nmHit(o.R1,k));return o?o.f:''};
+    const LYS=g.lastYear===false||relax>=3?[]:floors.map(f=>{const r=REFS.filter(r=>refUse(r)&&r.venue===simV()&&r.floor===f&&r.nm&&r.nm.length).map(r=>({r,o:refOv(r)})).filter(o=>o.o>=lyMin(o.r)).sort((a,b)=>b.o-a.o)[0];return r?{f,R1:new Set(r.r.nm.map(nmKey).filter(v=>v.length>=2))}:null}).filter(Boolean);
+    const lyF=q=>{if(!q.name||q.pin||!LYS.length)return '';const k=nmKey(q.name),ke=q.en?nmKey(q.en):'';const o=LYS.find(o=>nmHit(o.R1,k)||(ke&&nmHit(o.R1,ke)));return o?o.f:''};
     const PVf=g.prevPos===true?prevPos():{};const pf=q=>{{const lf=lyF(q);if(lf){q.lyf=1;return lf}}{const pv=q.name&&!q.pin?PVf[nmKey(q.name)]:null;if(pv&&floors.includes(pv.f)&&!czA[q.cat])return pv.f}if(!q.pin&&czA[q.cat]){const o=czA[q.cat],u=czU[q.cat]||(czU[q.cat]={}),fl=Object.keys(o);const f=fl.sort((a,b)=>(u[a]||0)/o[a]-(u[b]||0)/o[b])[0];if(czHard[q.cat]||(u[f]||0)+q.w*q.d<=o[f]){u[f]=(u[f]||0)+q.w*q.d;q.inCz=1;return f}const nf=fl.find(x=>used[x]+q.w*q.d/9<=cap[x]*0.92);if(nf)return nf}const f=q.pin?(q.pin.length===2?q.pin:fOf(q.pin)):pinF(S.cats.find(c=>c.id===q.cat));return floors.includes(f)?f:''},free=[];
     for(const q of reqs){const f=pf(q);if(f){parts[f].push(q);used[f]+=q.w*q.d/9}else free.push(q)}
     floors.forEach(f=>{const o=f==='1F'?'4F':'1F';if(!floors.includes(o))return;const lim=cap[f]*0.9;if(used[f]<=lim)return;
@@ -2130,10 +2133,15 @@ function parseBook(wb){let best=null;
   wb.SheetNames.forEach(sn=>{const rows=XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,defval:''});
     for(let h=0;h<Math.min(12,rows.length);h++){const H=rows[h].map(v=>String(v).replace(/\s/g,''));
       const find=(...res)=>{for(const re of res){const i=H.findIndex(x=>re.test(x));if(i>=0)return i}return -1};
-      const ni=find(/^公司名稱-?中/,/^公司名稱$/,/^(廠商|公司)(中文)?名稱/,/名稱/),ui=find(/^攤位數$/,/攤位數/,/攤數/);if(ni<0||ui<0)continue;
+      const ui=find(/^攤位數$/,/攤位數/,/攤數/);let ni=find(/^公司名稱-?中/,/^公司名稱$/,/^(廠商|公司)(中文)?名稱/,/名稱/);if(ni<0||ui<0)continue;
+      /* 名稱欄可能有中、英文好幾欄：挑內容中文最多的那欄當公司名稱，英文欄另外記著，比對舊圖時兩個都試 */
+      const body=rows.slice(h+1,h+400),cjk=i=>body.filter(r=>/[\u4e00-\u9fff]{2,}/.test(String(r[i]||''))).length,lat=i=>body.filter(r=>/[A-Za-z]{3,}/.test(String(r[i]||''))&&!/[\u4e00-\u9fff]/.test(String(r[i]||''))).length;
+      const cand=H.map((x,i)=>i).filter(i=>/名稱|公司|廠商|Company|Exhibitor|Name/i.test(H[i])&&!/展區|攤位|聯絡|地址|電話|國家|類別|產品|負責|窗口|Email|E-mail/i.test(H[i]));
+      {const bc=cand.slice().sort((a,b)=>cjk(b)-cjk(a))[0];if(bc!=null&&cjk(bc)>cjk(ni)+3)ni=bc}
+      const ei=(cand.filter(i=>i!==ni).sort((a,b)=>lat(b)-lat(a))[0]);const eiOk=ei!=null&&lat(ei)>5?ei:-1;
       const ai=find(/展區中文名稱/,/^展區$/,/展區/),bi=find(/攤位號碼/,/攤位編號/),ti=find(/攤位型式/);
       const data=rows.slice(h+1).filter(r=>String(r[ni]).trim()&&r[ui]!==''&&!isNaN(+r[ui]));
-      if(!best||data.length>best.data.length)best={sn,h,ni,ui,ai,bi,ti,data,head:rows[h]};break}});
+      if(!best||data.length>best.data.length)best={sn,h,ni,ui,ai,bi,ti,ei:eiOk,data,head:rows[h]};break}});
   return best}
 function importXls(f){
   loadXLSX().then(()=>f.arrayBuffer()).then(buf=>{
@@ -2142,12 +2150,12 @@ function importXls(f){
     const map=new Map();let zero=0;
     P.data.forEach(r=>{const full=String(r[P.ni]).trim(),u=+r[P.ui];if(!(u>0)){zero++;return}
       const area=P.ai>=0?String(r[P.ai]).replace(/[（(][^）)]*[）)]/g,'').trim():'';
-      const o=map.get(full)||{full,name:shortName(full)||full,area,u:0,no:[]};o.u+=u;if(P.bi>=0&&r[P.bi])o.no.push(String(r[P.bi]).trim());map.set(full,o)});
+      const o=map.get(full)||{full,name:shortName(full)||full,en:P.ei>=0?shortName(String(r[P.ei]||'').trim()):'',area,u:0,no:[]};o.u+=u;if(P.bi>=0&&r[P.bi])o.no.push(String(r[P.bi]).trim());map.set(full,o)});
     const list=[...map.values()].sort((a,b)=>b.u-a.u),U=list.reduce((t,x)=>t+x.u,0),areas={};list.forEach(x=>{areas[x.area||'（無展區）']=(areas[x.area||'（無展區）']||0)+1});
     const dup={};list.forEach(x=>dup[x.name]=(dup[x.name]||0)+1);list.forEach(x=>{if(dup[x.name]>1)x.name=x.full});
     const sizes={};list.forEach(x=>sizes[x.u]=(sizes[x.u]||0)+1);
-    const NMx=nameMatch(list.map(x=>x.name)),nm0=NMx[0];
-    modal('匯入名單',`<div class="note">從工作表「<b>${esc(P.sn)}</b>」讀到 <b>${list.length}</b> 家、<b>${U}</b> 攤${zero?`（另有 ${zero} 家攤位數 0，略過）`:''}</div>
+    const NMx=nameMatch(list.map(x=>x.name).concat(list.map(x=>x.en).filter(Boolean))),nm0=NMx[0];
+    modal('匯入名單',`<div class="note">公司名稱用「<b>${esc(String(P.head[P.ni]||''))}</b>」欄${P.ei>=0?`（英文名「${esc(String(P.head[P.ei]||''))}」也拿來比對舊圖）`:''}；從工作表「<b>${esc(P.sn)}</b>」讀到 <b>${list.length}</b> 家、<b>${U}</b> 攤${zero?`（另有 ${zero} 家攤位數 0，略過）`:''}</div>
       ${nm0&&nm0.ov>=0.15?`<div class="note" style="background:#eef6ee;border-color:#9cc79c">名單裡約 <b>${nm0.hit}</b> 家跟 <b>${esc(nm0.k)}</b>（${esc(showShort(nm0.show))}）的舊圖同名，相同約 <b>${Math.round(nm0.ov*100)}%</b>，會當作去年的展、照它的排法。要固定位置的廠商，排完再自己鎖。${NMx[1]&&NMx[1].ov>=0.15?`<br><span class="hint">其次像：${NMx.slice(1,3).filter(o=>o.ov>=0.15).map(o=>esc(o.k)+' '+Math.round(o.ov*100)+'%').join('、')}</span>`:''}</div>`:`<div class="note">圖庫裡沒有名字明顯相同的舊圖${nm0&&nm0.ov>0?`（最像的 ${esc(nm0.k)} 只有 ${Math.round(nm0.ov*100)}%）`:''}，會依檔名或展名判斷是哪個展。</div>`}
       <p class="hint">讀取欄位：${[P.ni,P.ui,P.ai,P.bi].filter(i=>i>=0).map(i=>esc(P.head[i])).join('、')}。公司名稱已截到「有限公司」之前，可以直接改。</p>
       <h3>展區 → 類別，可指定樓層或區</h3><table class="tier"><colgroup><col><col style="width:64px"><col style="width:70px"><col style="width:130px"></colgroup><tr><th>展區</th><th>家數</th><th>攤數</th><th>放在</th></tr>
@@ -2163,7 +2171,7 @@ function importXls(f){
       const catFor=a=>{if(!a)return S.cats[0].id;let c=S.cats.find(c=>c.name===a||a.includes(c.name)||c.name.includes(a));
         if(!c){c={id:'c'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),name:a,color:pal[S.cats.length%pal.length]};S.cats.splice(Math.max(0,S.cats.length-1),0,c)}return c.id};
       const AP={};$$('[data-ap]').forEach(sl=>AP[sl.dataset.ap]=sl.value);
-      S.ex=list.map(x=>{const[cw,cd]=shapeU(x.u);return{name:x.name,full:x.full,cat:catFor(x.area),cw,cd,units:x.u,no:x.no.join('、')}});
+      S.ex=list.map(x=>{const[cw,cd]=shapeU(x.u);return{name:x.name,full:x.full,en:x.en||'',cat:catFor(x.area),cw,cd,units:x.u,no:x.no.join('、')}});
       Object.entries(AP).forEach(([a,v])=>{if(a==='（無展區）')return;const id=catFor(a),c=S.cats.find(k=>k.id===id);if(c)c.pin=v||undefined});
       {const keep=new Set(['n']);S.ex.forEach(x=>keep.add(x.cat));['1F','4F'].forEach(f=>{(S.plans[f]||[]).forEach(q=>{if(q.name||!q.empty)keep.add(q.cat)});((S.cz||{})[f]||[]).forEach(z=>keep.add(z.cat))});
         const nc=S.cats.filter(c=>keep.has(c.id));if(nc.length>1){S.cats=nc;['1F','4F'].forEach(f=>(S.plans[f]||[]).forEach(q=>{if(!keep.has(q.cat))q.cat='n'}))}}
