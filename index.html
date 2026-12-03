@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>攤位圖規劃台 V150</title>
+<title>攤位圖規劃台 V151</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -167,7 +167,7 @@ textarea.code{width:100%;min-height:90px;font:12px/1.45 ui-monospace,Consolas,mo
 </head>
 <body>
 <header>
-  <h1>攤位圖規劃台<small>V150</small></h1>
+  <h1>攤位圖規劃台<small>V151</small></h1>
   <div id="slots" role="group" aria-label="存檔"></div><div class="hbr" aria-hidden="true"></div>
   <div class="seg" role="group" aria-label="館別" id="simSeg" hidden></div>
   <div class="seg" role="group" aria-label="樓層"><button data-floor="1F" title="1F 一樓展場">1F</button><button data-floor="4F" title="4F 雲端展場">4F</button></div>
@@ -1018,7 +1018,8 @@ function lyPlace(f,list,LKf,bigOnly,tplOnly){let C=tplOnly?null:REFS.filter(r=>r
   const W=FL.wall,busy=LKf.concat(LKf.filter(b=>b.stage&&!b.wall).map(b=>({x:b.x-3,y:b.y-3,w:b.w+6,d:b.d+6}))).concat(MAIN).concat(unrented()).concat(wallCut(LKf)),near=(a,b)=>Math.abs(a-b)<0.3;
   const RRc=r.rects.map(([x,y,w,d])=>({x,y,w,d})),ex1=(i,s)=>RRc.some((o,k)=>k!==i&&ov(o,s))?0:MAIN.some(m=>ov(m,s))?3:1,
     ex4=(i,x,y,w,d)=>({t:ex1(i,{x,y:y-1.4,w,d:1.4}),b:ex1(i,{x,y:y+d,w,d:1.4}),l:ex1(i,{x:x-1.4,y,w:1.4,d}),r:ex1(i,{x:x+w,y,w:1.4,d})});
-  for(const q of list){if(!q.name)continue;if(bigOnly&&(q.rw||q.w)*(q.rdd||q.d)<=18+E)continue;const h=nmHit(R1,nmKey(q.name))||(q.en?nmHit(R1,nmKey(q.en)):'');if(!h)continue;const i=(ix.get(h)||[]).find(i=>!usedI.has(i));if(i==null)continue;
+  const STRICT=!C.tpl&&S.gen.lyStrict!==false;
+  if(!STRICT)for(const q of list){if(!q.name)continue;if(bigOnly&&(q.rw||q.w)*(q.rdd||q.d)<=18+E)continue;const h=nmHit(R1,nmKey(q.name))||(q.en?nmHit(R1,nmKey(q.en)):'');if(!h)continue;const i=(ix.get(h)||[]).find(i=>!usedI.has(i));if(i==null)continue;
     const[x,y,w,d]=r.rects[i],qw=q.rw||q.w,qd=q.rdd||q.d;let bw,bd;
     if(near(qw,w)&&near(qd,d)){bw=qw;bd=qd}else if(near(qd,w)&&near(qw,d)){bw=qd;bd=qw}else if(qw<=w+0.1&&qd<=d+0.1){bw=qw;bd=qd}else if(qd<=w+0.1&&qw<=d+0.1){bw=qd;bd=qw}else if(w>=d===qw>=qd&&!BIGGER.no){bw=qw;bd=qd}else if(!BIGGER.no){bw=qd;bd=qw}else continue;
     let bx=x,by=y;if(bw<w-0.1||bd<d-0.1){/* 今年比去年小：貼著去年那格靠走道（主走道優先）的那一角，剩下的位置給別人補 */const ex=ex4(i,x,y,w,d);if(ex.r>ex.l)bx=x+w-bw;if(ex.b>ex.t)by=y+d-bd}
@@ -1033,7 +1034,28 @@ function lyPlace(f,list,LKf,bigOnly,tplOnly){let C=tplOnly?null:REFS.filter(r=>r
   const dist=(q,x,y)=>{const c=cen[q.cat];return c&&c.n?Math.hypot(c.x/c.n-x,c.y/c.n-y):200};
   const rest=list.filter(q=>!used.has(q)&&!(bigOnly&&(q.rw||q.w)*(q.rdd||q.d)<=18+E)),sz=q=>[q.rw||q.w,q.rdd||q.d];
   const UI=r.rects.map((v,i)=>i).filter(i=>!usedI.has(i)&&r.rects[i][2]*r.rects[i][3]>=8.9).sort((a,b)=>r.rects[b][2]*r.rects[b][3]-r.rects[a][2]*r.rects[a][3]);
-  for(const i of (C.tpl?[]:UI)){let[x,y,w,d]=r.rects[i];{const N=FL.strips&&FL.strips.N;if(N&&y<0&&y>N[0]-0.2&&d<=3.2)y=N[0]}const cx=x+w/2,cy=y+d/2;
+  /* 照去年「格子」排（預設）：去年每一格當空位，今年廠商照攤數（格數）對號入座，形狀跟著去年那格走；
+     ① 同一家、攤數一樣 → 原位　② 空下來的格子 → 給今年同攤數的廠商（老廠商離原位近的優先）　③ 還空著 → 兩家攤數加起來剛好的拼一格
+     攤數變了的廠商不硬塞回原位，走道和島型就跟去年一模一樣 */
+  let nS=0;if(STRICT){const uOf=(w,d)=>Math.round(w*d/9*2)/2,uQ=q=>uOf(...sz(q)),ok1=q=>!bigOnly||uQ(q)>2+E;
+    const slot=i=>{let[x,y,w,d]=r.rects[i];{const N=FL.strips&&FL.strips.N;if(N&&y<0&&y>N[0]-0.2&&d<=3.2)y=N[0]}const b={x:rd(x),y:rd(y),w:rd(w),d:rd(d)};
+      MAIN.forEach(m=>{if(!ov(m,b))return;if(m.v){const l=m.x+m.w-b.x,rr=b.x+b.w-m.x;if(l>0&&l<1.5)b.x=rd(m.x+m.w);else if(rr>0&&rr<1.5)b.x=rd(m.x-b.w)}else{const t=m.y+m.d-b.y,u=b.y+b.d-m.y;if(t>0&&t<1.5)b.y=rd(m.y+m.d);else if(u>0&&u<1.5)b.y=rd(m.y-b.d)}});return b};
+    const put=(q,i,b,f)=>{const o={id:uid(),no:'',name:q.name,cat:q.cat,tag:q.tag,x:b.x,y:b.y,w:b.w,d:b.d,ly:1,_ri:i};if(f)o.lyf=1;if(!okB(o))return null;out.push(o);busy.push(o);used.add(q);usedI.add(i);return o};
+    const hitI=q=>{if(C.tpl||!q.name)return null;const h=nmHit(R1,nmKey(q.name))||(q.en?nmHit(R1,nmKey(q.en)):'');return h?(ix.get(h)||[]):null};
+    for(const q of list){if(used.has(q)||!ok1(q))continue;const I=hitI(q);if(!I)continue;const u=uQ(q),i=I.find(i=>!usedI.has(i)&&Math.abs(uOf(r.rects[i][2],r.rects[i][3])-u)<=0.5);if(i!=null&&put(q,i,slot(i)))nS++}
+    /* ②' 大攤（4 攤以上）今年變小、還塞得進自己去年那格（至少用到 4 成）：留在原位，貼著那格靠走道的一角，剩下的給別人 */
+    for(const q of list){if(used.has(q)||!ok1(q)||uQ(q)<4-E)continue;const I=hitI(q);if(!I)continue;const[a0,c0]=sz(q);
+      for(const i of I){if(usedI.has(i))continue;const b=slot(i),U=uOf(b.w,b.d);if(uQ(q)<U*0.4-E)continue;let bw,bd;if(a0<=b.w+0.1&&c0<=b.d+0.1){bw=a0;bd=c0}else if(c0<=b.w+0.1&&a0<=b.d+0.1){bw=c0;bd=a0}else continue;
+        const ex=ex4(i,b.x,b.y,b.w,b.d),bx=ex.r>ex.l?b.x+b.w-bw:b.x,by=ex.b>ex.t?b.y+b.d-bd:b.y;if(put(q,i,{x:rd(bx),y:rd(by),w:rd(bw),d:rd(bd)})){nS++;break}}}
+    const rem=r.rects.map((v,i)=>i).filter(i=>!usedI.has(i)&&r.rects[i][2]*r.rects[i][3]>=8.9).sort((a,b)=>r.rects[b][2]*r.rects[b][3]-r.rects[a][2]*r.rects[a][3]);
+    for(const i of rem){if(usedI.has(i))continue;const b=slot(i),u=uOf(b.w,b.d),cx=b.x+b.w/2,cy=b.y+b.d/2;if(bigOnly&&u<=2+E)continue;
+      const pool=list.filter(q=>!used.has(q)&&ok1(q)),sc=q=>{const I=hitI(q);if(I&&I.length){const p=r.rects[I[0]];return Math.hypot(p[0]+p[2]/2-cx,p[1]+p[3]/2-cy)*0.5}return dist(q,cx,cy)};
+      const c1=pool.filter(q=>Math.abs(uQ(q)-u)<=0.5).sort((A,B)=>sc(A)-sc(B));let done=false;for(const q of c1)if(put(q,i,b,1)){done=true;break}if(done)continue;
+      const L=Math.max(b.w,b.d),Hz=b.w>=b.d;for(const q1 of pool.slice().sort((p,q)=>uQ(q)-uQ(p)||sc(p)-sc(q))){if(done)break;const u1=uQ(q1);if(u1>=u-0.5)continue;const l1=L*u1/u;if(Math.abs(l1/1.5-Math.round(l1/1.5))>0.02)continue;
+        const q2=pool.filter(q=>q!==q1&&!used.has(q)&&Math.abs(uQ(q)-(u-u1))<0.01).sort((A,B)=>sc(A)-sc(B))[0];if(!q2)continue;
+        const b1=Hz?{x:b.x,y:b.y,w:rd(l1),d:b.d}:{x:b.x,y:b.y,w:b.w,d:rd(l1)},b2=Hz?{x:rd(b.x+l1),y:b.y,w:rd(L-l1),d:b.d}:{x:b.x,y:rd(b.y+l1),w:b.w,d:rd(L-l1)};if(Math.min(b1.w,b1.d)<3-E||Math.min(b2.w,b2.d)<3-E)continue;
+        const o1=put(q1,i,b1,1);if(!o1)continue;if(!put(q2,i,b2,1)){out.splice(out.indexOf(o1),1);busy.splice(busy.indexOf(o1),1);used.delete(q1);continue}done=true}}}
+  for(const i of (C.tpl||STRICT?[]:UI)){let[x,y,w,d]=r.rects[i];{const N=FL.strips&&FL.strips.N;if(N&&y<0&&y>N[0]-0.2&&d<=3.2)y=N[0]}const cx=x+w/2,cy=y+d/2;
     const fit=rest.filter(q=>!used.has(q)).map(q=>{const[a,c]=sz(q);return near(a,w)&&near(c,d)?{q,bw:a,bd:c}:near(c,w)&&near(a,d)?{q,bw:c,bd:a}:null}).filter(Boolean).sort((A,B)=>dist(A.q,cx,cy)-dist(B.q,cx,cy));
     let put=false;for(const o of fit){const b={id:uid(),no:'',name:o.q.name,cat:o.q.cat,tag:o.q.tag,x:rd(x),y:rd(y),w:rd(o.bw),d:rd(o.bd),ly:1,lyf:1,_ri:i};if(!okB(b))break;out.push(b);busy.push(b);used.add(o.q);usedI.add(i);put=true;break}
     if(put)continue;
@@ -1069,7 +1091,7 @@ function lyPlace(f,list,LKf,bigOnly,tplOnly){let C=tplOnly?null:REFS.filter(r=>r
       if(!best)continue;const b={id:uid(),no:'',name:q.name,cat:q.cat,tag:q.tag,x:rd(best.x),y:rd(best.y),w:rd(best.bw),d:rd(best.bd),ly:1,lyf:1};
       if(busy.some(o=>ov(o,b))){mark(b,2,1);continue}out.push(b);busy.push(b);used.add(q);mark(b,2);np++;if(b.w*b.d>=BIGA-E){const m={x:b.x-3,y:b.y-3,w:b.w+6,d:b.d+6};mark(m,3,1);busy.push(m)}{const c=cen[q.cat]||(cen[q.cat]={x:0,y:0,n:0});c.x+=b.x+b.w/2;c.y+=b.y+b.d/2;c.n++}}
     var packN=np}
-  return out.length?{out,used,ref:r.name,n:nOld,fill:out.length-nOld,ov:C.o,tpl:!!C.tpl}:null}
+  return out.length?{out,used,ref:r.name,n:STRICT?nS:nOld,fill:out.length-(STRICT?nS:nOld),ov:C.o,tpl:!!C.tpl}:null}
 /* 放不下的廠商最後救援：把相鄰的空攤併成一塊剛好的大小給它（空攤本來就是可賣的位置） */
 /* 快速補位：空攤切成 3×3 格，放不下的廠商（任何大小，只要剛好拼得成）直接拿空格拼起來放進去；放不下一大堆時也會做，很快 */
 function rescueE(out,fail,fail0){let n=0;const isE=b=>b.empty&&!b.name&&!b.locked&&!b.stage&&!b.lane,m3=v=>Math.abs(v/3-Math.round(v/3))<0.02;
