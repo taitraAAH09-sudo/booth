@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>攤位圖規劃台 V142</title>
+<title>攤位圖規劃台 V143</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -162,12 +162,12 @@ footer{background:var(--panel);border-top:1px solid var(--line);padding:4px 14px
 textarea.code{width:100%;min-height:90px;font:12px/1.45 ui-monospace,Consolas,monospace;border:1px solid var(--line);border-radius:8px;padding:8px;background:var(--panel)}
 #pngOut img{max-width:100%;border:1px solid var(--line);margin-top:8px}
 @media(max-width:900px){body{overflow:auto;height:auto}main{grid-template-columns:1fr}#stage{height:70vh}aside{border-left:0;border-top:1px solid var(--line)}.g4{grid-template-columns:repeat(2,minmax(0,1fr))}.spacer{display:none}}
-.hiCard{position:relative}.hcBadge{position:absolute;top:10px;right:10px;font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px;background:#eef4ff;color:#1d4ed8;border:1px solid #c7d7fe;line-height:1.4}.hcBadge.wip{background:#facc15;color:#1f2937;border:2px solid #1f2937;font-size:17px;font-weight:800;padding:5px 14px;top:-14px;right:-10px;box-shadow:0 3px 8px rgba(0,0,0,.18);z-index:2;transform:rotate(4deg)}.hcWip{position:absolute;left:0;right:0;bottom:0;height:12px;border-radius:0 0 14px 14px;background:repeating-linear-gradient(-45deg,#facc15 0 12px,#1f2937 12px 24px);opacity:.9}#blankPlan{overflow:visible;border:2px dashed #e0b400}
+.hiCard{position:relative}.hcBadge{position:absolute;top:10px;right:10px;font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px;background:#eef4ff;color:#1d4ed8;border:1px solid #c7d7fe;line-height:1.4}.hcBadge.wip{animation:wipBlink 1.1s ease-in-out infinite;background:#facc15;color:#1f2937;border:2px solid #1f2937;font-size:17px;font-weight:800;padding:5px 14px;top:8px;right:8px;box-shadow:0 3px 8px rgba(0,0,0,.18);z-index:2;transform:rotate(4deg)}.hcWip{position:absolute;left:0;right:0;bottom:0;height:12px;border-radius:0 0 14px 14px;background:repeating-linear-gradient(-45deg,#facc15 0 12px,#1f2937 12px 24px);opacity:.9}#blankPlan{overflow:hidden;border:2px dashed #e0b400}@keyframes wipBlink{0%,100%{opacity:1;filter:none}50%{opacity:.55;filter:brightness(1.25)}}.hcTape{position:absolute;left:-30%;right:-30%;top:70%;height:22px;transform:rotate(-9deg);background:repeating-linear-gradient(-45deg,#facc15 0 14px,#1f2937 14px 28px);box-shadow:0 2px 6px rgba(0,0,0,.25);opacity:.92;pointer-events:none;display:flex;align-items:center;justify-content:center}.hcTape b{background:#facc15;color:#1f2937;font-size:12px;padding:1px 10px;border-radius:3px;letter-spacing:2px;animation:wipBlink 1.1s ease-in-out infinite}
 </style>
 </head>
 <body>
 <header>
-  <h1>攤位圖規劃台<small>V142</small></h1>
+  <h1>攤位圖規劃台<small>V143</small></h1>
   <div id="slots" role="group" aria-label="存檔"></div><div class="hbr" aria-hidden="true"></div>
   <div class="seg" role="group" aria-label="館別" id="simSeg" hidden></div>
   <div class="seg" role="group" aria-label="樓層"><button data-floor="1F" title="1F 一樓展場">1F</button><button data-floor="4F" title="4F 雲端展場">4F</button></div>
@@ -201,7 +201,7 @@ textarea.code{width:100%;min-height:90px;font:12px/1.45 ui-monospace,Consolas,mo
     <h2>嗨，今天要做什麼？</h2>
     <p class="lead">兩件事分開做，選你需要的就好。</p>
     <div class="hiPick"><button class="hiCard" id="blankGo"><span class="hcBadge">只限南一、南二</span><span class="hcI">💰</span><b>算場租報價</b><small>3 步：檔期 → 大概幾攤 → 逐日試算、結算單<br><span class="hcT">不用名單、不用排圖</span></small></button>
-      <button class="hiCard" id="blankPlan"><span class="hcBadge wip">🚧 施工中</span><span class="hcWip" aria-hidden="true"></span><span class="hcI">🗺️</span><b>排攤位圖</b><small>2 步：上傳廠商名單 → 選場地，直接排好<br><span class="hcT">照歷年攤位圖庫的走道和島</span></small></button></div>
+      <button class="hiCard" id="blankPlan"><span class="hcBadge wip">🚧 施工中</span><span class="hcWip" aria-hidden="true"></span><span class="hcTape" aria-hidden="true"><b>施工中・調整排法</b></span><span class="hcI">🗺️</span><b>排攤位圖</b><small>2 步：上傳廠商名單 → 選場地，直接排好<br><span class="hcT">照歷年攤位圖庫的走道和島</span></small></button></div>
     <div class="hiMore">
       <button class="linkBtn" id="blankPdf">已經有攤位圖？匯入 PDF</button><span>・</span><a href="#" id="blankSkip">直接開空白平面圖</a>
     </div>
@@ -1226,10 +1226,14 @@ function build(o){
   MAIN.forEach(a=>h+=`<rect x="${a.x}" y="${a.y}" width="${a.w}" height="${a.d}" fill="#e6e9ed"/>`);
   FL.aisleY.forEach(([y],i)=>{h+=txt((FL.colR[0]+FL.colR[1])/2,y+3.5,`${FL.areas[i]}區主走道 6.1m`,1.15,{a:'middle',fill:'#8a9099'})});
   FL.areas.forEach(a=>{const y0=Math.max(FL.areaY[a][0],0)+6;h+=txt(FL.cx,y0,a,3.2,{a:'middle',fill:'#a3a9b1',b:1})});
-  Object.values(FL.areaY).slice(1).forEach(([y])=>h+=`<line x1="${W.x0}" y1="${y}" x2="${W.x1}" y2="${y}" stroke="#b5bac1" stroke-width="0.15" stroke-dasharray="1 0.7"/>`);
   const DS=!!S.dash;
   /* 虛線格：開著時會「留著」——第一次（或重新產生攤位後）算好的格子存起來，之後攤位蓋上去、拖走變走道，虛線都還在；畫在攤位上面 */
-  let DSH='';if((FL.n2||S.dash)&&!o.print){S.dashKeep=S.dashKeep||{};const kk=(S.sim||'N1')+S.floor;let cells=S.dash?S.dashKeep[kk]:null;if(!cells||!cells.length){cells=gridCells().map(c=>[rd(c.x),rd(c.y)]);if(S.dash)S.dashKeep[kk]=cells}
+  let DSH='';if(S.dash&&!FL.n2&&!o.print){/* 南一：整片 3m 格線，攤位裡、走道上一起畫，從每段的島區邊（主走道邊）起算，攤位邊線剛好落在格線上 */
+    const RG=ranges(),regs=FL.regs?FL.regs:[FL.colX,FL.colR];let p='';
+    FL.bands.forEach(([y0,y1])=>regs.forEach(([x0,x1])=>RG.forEach(([a,b])=>{const ya=Math.max(y0,a),yb=Math.min(y1,b);if(yb-ya<1)return;
+      for(let x=x0;x<=x1+E;x+=3)p+=`M${rd(x)} ${rd(ya)}V${rd(yb)}`;for(let y=y0+3*Math.ceil((ya-y0)/3-E);y<=yb+E;y+=3)p+=`M${rd(x0)} ${rd(y)}H${rd(x1)}`})));
+    DSH=`<path d="${p}" stroke="#8a939e" stroke-width="0.09" stroke-dasharray="0.5 0.35" fill="none" opacity="0.8" pointer-events="none"/>`}
+  else if((FL.n2||S.dash)&&!o.print){S.dashKeep=S.dashKeep||{};const kk=(S.sim||'N1')+S.floor;let cells=S.dash?S.dashKeep[kk]:null;if(!cells||!cells.length){cells=gridCells().map(c=>[rd(c.x),rd(c.y)]);if(S.dash)S.dashKeep[kk]=cells}
     let p='';cells.forEach(([x,y])=>p+=`M${x} ${y}h3v3h-3z`);DSH=`<path d="${p}" stroke="${S.dash?'#8a939e':'#aeb5bf'}" stroke-width="${S.dash?0.09:0.08}" stroke-dasharray="0.5 0.35" fill="none" opacity="${S.dash?0.85:1}" pointer-events="none"/>`;if(!S.dash)h+=DSH}
   for(const b of B()){
     if(b.lane){const s=!o.print&&sel.has(b.id);h+=`<g class="bth lane${s?' on':''}" data-id="${b.id}"><rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.d}" fill="transparent"/>${o.print?'':`<g class="lv"><rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.d}" fill="rgba(11,92,173,.08)" stroke="#0b5cad" stroke-width="0.25" stroke-dasharray="0.8 0.5"/>${Math.max(b.w,b.d)>8?txt(b.x+b.w/2,b.y+b.d/2+0.5,`走道 ${rd(Math.min(b.w,b.d))}m`,Math.min(1.4,Math.min(b.w,b.d)*0.45),{a:'middle',fill:'#0b5cad'}):''}</g>`}</g>`;continue}
