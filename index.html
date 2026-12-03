@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>攤位圖規劃台 V138</title>
+<title>攤位圖規劃台 V140</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -162,12 +162,12 @@ footer{background:var(--panel);border-top:1px solid var(--line);padding:4px 14px
 textarea.code{width:100%;min-height:90px;font:12px/1.45 ui-monospace,Consolas,monospace;border:1px solid var(--line);border-radius:8px;padding:8px;background:var(--panel)}
 #pngOut img{max-width:100%;border:1px solid var(--line);margin-top:8px}
 @media(max-width:900px){body{overflow:auto;height:auto}main{grid-template-columns:1fr}#stage{height:70vh}aside{border-left:0;border-top:1px solid var(--line)}.g4{grid-template-columns:repeat(2,minmax(0,1fr))}.spacer{display:none}}
-.hiCard{position:relative}.hcBadge{position:absolute;top:10px;right:10px;font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px;background:#eef4ff;color:#1d4ed8;border:1px solid #c7d7fe;line-height:1.4}.hcBadge.wip{background:#fff7e6;color:#b45309;border-color:#fcd9a0}
+.hiCard{position:relative}.hcBadge{position:absolute;top:10px;right:10px;font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px;background:#eef4ff;color:#1d4ed8;border:1px solid #c7d7fe;line-height:1.4}.hcBadge.wip{background:#facc15;color:#1f2937;border:2px solid #1f2937;font-size:17px;font-weight:800;padding:5px 14px;top:-14px;right:-10px;box-shadow:0 3px 8px rgba(0,0,0,.18);z-index:2;transform:rotate(4deg)}.hcWip{position:absolute;left:0;right:0;bottom:0;height:12px;border-radius:0 0 14px 14px;background:repeating-linear-gradient(-45deg,#facc15 0 12px,#1f2937 12px 24px);opacity:.9}#blankPlan{overflow:visible;border:2px dashed #e0b400}
 </style>
 </head>
 <body>
 <header>
-  <h1>攤位圖規劃台<small>V138</small></h1>
+  <h1>攤位圖規劃台<small>V140</small></h1>
   <div id="slots" role="group" aria-label="存檔"></div><div class="hbr" aria-hidden="true"></div>
   <div class="seg" role="group" aria-label="館別" id="simSeg" hidden></div>
   <div class="seg" role="group" aria-label="樓層"><button data-floor="1F" title="1F 一樓展場">1F</button><button data-floor="4F" title="4F 雲端展場">4F</button></div>
@@ -201,7 +201,7 @@ textarea.code{width:100%;min-height:90px;font:12px/1.45 ui-monospace,Consolas,mo
     <h2>嗨，今天要做什麼？</h2>
     <p class="lead">兩件事分開做，選你需要的就好。</p>
     <div class="hiPick"><button class="hiCard" id="blankGo"><span class="hcBadge">只限南一、南二</span><span class="hcI">💰</span><b>算場租報價</b><small>3 步：檔期 → 大概幾攤 → 逐日試算、結算單<br><span class="hcT">不用名單、不用排圖</span></small></button>
-      <button class="hiCard" id="blankPlan"><span class="hcBadge wip">🚧 調整中</span><span class="hcI">🗺️</span><b>排攤位圖</b><small>2 步：上傳廠商名單 → 選場地，直接排好<br><span class="hcT">照歷年攤位圖庫的走道和島</span></small></button></div>
+      <button class="hiCard" id="blankPlan"><span class="hcBadge wip">🚧 施工中</span><span class="hcWip" aria-hidden="true"></span><span class="hcI">🗺️</span><b>排攤位圖</b><small>2 步：上傳廠商名單 → 選場地，直接排好<br><span class="hcT">照歷年攤位圖庫的走道和島</span></small></button></div>
     <div class="hiMore">
       <button class="linkBtn" id="blankPdf">已經有攤位圖？匯入 PDF</button><span>・</span><a href="#" id="blankSkip">直接開空白平面圖</a>
     </div>
@@ -930,7 +930,10 @@ function autoNumber(bs){FL.areas.forEach(a=>{const list=bs.filter(b=>areaOf(b)==
   xs.forEach((x,ci)=>list.filter(b=>rd(b.x)===x).sort((p,q)=>p.y-q.y).forEach((b,ri)=>{if(!(b.locked&&b.no))b.no=a+String(ci+1).padStart(2,'0')+String(ri+1).padStart(2,'0')}))})}
 function autoRest(){const g=S.gen,exs=g.useEx?S.ex.filter(x=>x.cw>0):[];
   const tn=g.tiers.reduce((a,t)=>a+t.n,0)+exs.length,tu=g.tiers.reduce((a,t)=>a+t.cw*t.cd*t.n,0)+exs.reduce((a,x)=>a+x.cw*x.cd,0);
-  const N=+g.total||0,U=+g.totalU||0,rn=N-tn;if(!N||rn<=0)return{n2:0,n1:0,rn,tn,tu,over:U?U-tu:0};
+  const N=+g.total||0,U=+g.totalU||0,rn=N-tn;
+  /* 只填總攤數、沒填家數（還沒有名單）：剩下的全部當 1 攤（單人攤位），不自己合併 */
+  if(!N&&U>tu+0.5){const n1=Math.round(U-tu);return{n2:0,n1,rn:n1,tn,tu,over:0}}
+  if(!N||rn<=0)return{n2:0,n1:0,rn,tn,tu,over:U?U-tu:0};
   const ru=U?U-tu:rn,n2=Math.max(0,Math.min(rn,Math.round(ru-rn))),n1=rn-n2;return{n2,n1,rn,tn,tu,over:U?ru-(2*n2+n1):0}}
 function buildReqs(){const g=S.gen,reqs=[],ar=autoRest();
   const H2=VENS().length>1&&g.useEx;if(g.useEx)S.ex.forEach(x=>{if(x.cw>0&&(!H2||!x.hall||x.hall===simV()))reqs.push({w:x.cw*3,d:x.cd*3,name:x.name,en:x.en||'',cat:x.cat||g.tiers[0]?.cat||'n',tag:'',pin:x.pin||''})});
@@ -1115,7 +1118,7 @@ function sepIsl(out){let n=0;const mv=b=>!b.lane&&!b.wall&&!b.locked&&!b.stage;c
   for(let pass=0;pass<2;pass++){let ch=0;
     for(const[y0,y1]of FL.bands){const inB=out.filter(b=>mv(b)&&b.y>=y0-E&&b.y+b.d<=y1+E),seen=new Set();
       for(const b0 of inB){if(seen.has(b0))continue;const C=[b0];seen.add(b0);for(let i=0;i<C.length;i++)inB.forEach(o=>{if(!seen.has(o)&&touch(C[i],o)){seen.add(o);C.push(o)}});
-        if(C.some(b=>b.empty))continue;const x0=Math.min(...C.map(b=>b.x)),x1=Math.max(...C.map(b=>b.x+b.w)),t=Math.min(...C.map(b=>b.y)),bt=Math.max(...C.map(b=>b.y+b.d));if(bt-t<12-E)continue;
+        if(C.some(b=>b.empty))continue;const x0=Math.min(...C.map(b=>b.x)),x1=Math.max(...C.map(b=>b.x+b.w)),t=Math.min(...C.map(b=>b.y)),bt=Math.max(...C.map(b=>b.y+b.d));if(bt-t<=12+E)continue;
         const others=out.filter(o=>!C.includes(o)&&!o.lane&&o.x<x1-E&&o.x+o.w>x0+E).concat(MAIN.filter(m=>m.x<x1-E&&m.x+m.w>x0+E)).concat(Z.filter(z=>z.x<x1-E&&z.x+z.w>x0+E));
         let up=y0,dn=y1;others.forEach(o=>{if(o.y+o.d<=t+E)up=Math.max(up,o.y+o.d);if(o.y>=bt-E)dn=Math.min(dn,o.y)});const sT=t-up,sB=dn-bt;if(sT+sB<3-E)continue;
         const cuts=[...new Set(C.map(b=>rd(b.y)))].filter(y=>y>t+6-E&&y<bt-6+E&&!C.some(b=>b.y<y-E&&b.y+b.d>y+E)).sort((a,b)=>Math.abs(a-(t+bt)/2)-Math.abs(b-(t+bt)/2));if(!cuts.length)continue;
@@ -1146,7 +1149,8 @@ function generate(silent,relax=0,calib=null,depth=0,fin=false){S.started=true;ap
     for(const q of free){const u=q.w*q.d/9,f=(used['1F']+u)/cap['1F']<=(used['4F']+u)/cap['4F']?'1F':'4F';parts[f].push(q);used[f]+=u}
     parts['1F'].sort((a,b)=>b.w*b.d-a.w*a.d);parts['4F'].sort((a,b)=>b.w*b.d-a.w*a.d)}
   SPREAD=0;const spInfo={};if(g.fill&&(g.left||'wall')==='wall'){floors.forEach(f=>{const need=parts[f].reduce((t,q)=>t+q.w*q.d/9,0)+LK[f].filter(b=>!b.stage&&!b.empty).reduce((t,b)=>t+units(b),0);const L0=(S.lim||{})[f]||{};if(L0.auto)S.lim[f]={};
-      const fk=SPL.indexOf(+g.blk);if(fk>=0&&relax<2){SPREAD=fk;spInfo[f]={k:fk,c:capNow(f),need,man:1};return}
+      /* 南一兩層的島型每個展都差不多：一個島約 2 攤寬 × 4 攤長（6×12m），四周都是走道 → 自動時島長就用 12m */
+      const hasLy=g.lastYear!==false&&relax<2&&REFS.some(r=>r.venue===simV()&&r.floor===f&&r.nm&&r.nm.length&&refOv(r)>=lyMin(r)),fk=SPL.indexOf(+(g.blk||(simV()==='N1'&&!hasLy?12:0)));if(fk>=0&&relax<2){SPREAD=fk;spInfo[f]={k:fk,c:capNow(f),need,man:1};return}
       for(let k=0;k<=0;k++){SPREAD=k;const c=capNow(f);spInfo[f]={k,c,need};if(c<=need*(1.15+0.2*relax))break}});SPREAD=0}
   const cutInfo={};['1F','4F'].forEach(f=>{const L0=(S.lim||{})[f]||{};if(!floors.includes(f))return;SPREAD=(spInfo[f]||{}).k||0;if(g.fill&&(g.left||'wall')==='wall'){const need=parts[f].reduce((t,q)=>t+q.w*q.d/9,0)+LK[f].filter(b=>!b.stage&&!b.empty).reduce((t,b)=>t+units(b),0);const fac=(calib&&calib[f])||(1.12+0.12*relax),xc=relax>=3?null:n2XCut(f,need,fac);if(xc){S.lim[f]={auto:1,l:xc.wx};cutInfo[f]=xc}else{const r=relax>=3?null:autoCut(f,need,fac);if(r)cutInfo[f]=r}}else if(L0.auto){S.lim[f]={}}});
   /* 這個館的舞台區／休息區：自己畫過就不放；兩層樓時舞台放空間比較多的那層，休息區放另一層 */
@@ -1159,7 +1163,7 @@ function generate(silent,relax=0,calib=null,depth=0,fin=false){S.started=true;ap
   for(const f of['1F','4F']){const fail0=fail.length;
     if(!floors.includes(f)){S.plans[f]=LK[f];continue}
     setFloor(f,true);SPREAD=(spInfo[f]||{}).k||0;HOT=hotFor(CV);if(cutInfo[f]&&cutInfo[f].wx!=null){const o=cutInfo[f];LK[f]=LK[f].concat([{id:uid(),no:'',name:'隔板',cat:'n',tag:'',stage:true,wall:true,auto:1,x:rd(o.wx-0.15),y:o.y0,w:0.3,d:rd(o.y1-o.y0)}])}LOCKS=LK[f].concat(LK[f].filter(b=>b.stage&&!b.wall).map(b=>({x:b.x-3,y:b.y-3,w:b.w+6,d:b.d+6}))).concat(wallCut(LK[f])).concat(unrented().filter(u=>u.side).map(u=>({...u,w:u.w+2.8})));STDOK=FL.n2&&(refFor(f)||{}).builtin?stdOK(f):null;
-    const lyLv=(calib&&calib.lyLv&&calib.lyLv[f])||0;if(g.lastYear!==false&&relax<2&&lyLv<2){const ly=lyPlace(f,parts[f],LK[f],lyLv===1);if(ly){LK[f]=LK[f].concat(ly.out);LOCKS=LOCKS.concat(ly.out);parts[f]=parts[f].filter(q=>!ly.used.has(q));(gapInfo.ly=gapInfo.ly||[]).push(ly.tpl?`${f} 照標準島型（${ly.ref}）排 ${ly.fill} 家`:`${f} 照 ${ly.ref}（名單重疊 ${Math.round(ly.ov*100)}%）原位排 ${ly.n} 家${ly.fill?`、去年空出來的位置補 ${ly.fill} 家`:''}`)}}
+    const lyLv=(calib&&calib.lyLv&&calib.lyLv[f])||0;if(g.lastYear!==false&&relax<2&&lyLv<2){const ly=lyPlace(f,parts[f],LK[f],lyLv===1);if(ly){ly.out.forEach(b=>{b.locked=true;b.tmpLock=1});LK[f]=LK[f].concat(ly.out);LOCKS=LOCKS.concat(ly.out);parts[f]=parts[f].filter(q=>!ly.used.has(q));(gapInfo.ly=gapInfo.ly||[]).push(ly.tpl?`${f} 照標準島型（${ly.ref}）排 ${ly.fill} 家`:`${f} 照 ${ly.ref}（名單重疊 ${Math.round(ly.ov*100)}%）原位排 ${ly.n} 家${ly.fill?`、去年空出來的位置補 ${ly.fill} 家`:''}`)}}
     const zs=gridify(laneSplit(buildZones(g),LK[f].filter(b=>b.lane)),parts[f].map(q=>Math.min(q.w,q.d))),out=LK[f].slice();
     /* 同類別集中：依類別需求比例，把區塊（由主十字往外）分給各類別 */
     const P0=HOT[0],nz=zs.filter(z=>!z.strip).map(z=>{const cx=(z.x0+z.x1)/2,cy=(z.y0+z.y1)/2;return{z,cx,cy,cap:(z.x1-z.x0)*(z.y1-z.y0)}});
@@ -1192,7 +1196,7 @@ function generate(silent,relax=0,calib=null,depth=0,fin=false){S.started=true;ap
     gapInfo.odd=(gapInfo.odd||0)+shrinkOdd(out);
     gapInfo.sp=(gapInfo.sp||0)+sepIsl(out);
     gapInfo.sn=(gapInfo.sn||0)+snapAisle(out);
-    LOCKS=[];if(g.number)autoNumber(out);
+    LOCKS=[];if(g.number)autoNumber(out);out.forEach(b=>{if(b.tmpLock){b.locked=false;delete b.tmpLock}});
     S.plans[f]=out;if(fail.length>fail0)(gapInfo.ff=gapInfo.ff||[]).push(f);all=all.concat(out);const so=out.filter(b=>!b.empty);per[f]={n:so.length,u:rd(so.reduce((a,b)=>a+units(b),0))};
   }
   g.isl=keep.isl;g.islW=keep.islW;SPREAD=0;
@@ -1633,7 +1637,7 @@ function genPane(P){
     <div class="note" style="margin-top:10px">已選 ${selA.length?cfgName(selA):'—'}：約 <b>${capSel}</b> 格${need?`；需求 ${rd(need)} 攤，使用率 <b style="color:${need>capSel?'var(--bad)':'inherit'}">${capSel?Math.round(need/capSel*100):0}%</b>${need>capSel?'，不夠放':''}`:''}${cs?`<br>總場地費（含稅）約 <b>${$$n(B().length?cs.rent+cs.tax:estFee(selA,need))}</b>＋清潔 ${$$n(cs.clean)}（${S.cost.inD+S.cost.outD} 天進出場＋${S.cost.showD} 天展出）<a href="#" id="goCost" style="margin-left:6px">看明細</a>`:''}</div>
     ${warn.length?`<div class="note bad">${warn.map(esc).join('<br>')}</div>`:''}
     <label class="chk"><input type="checkbox" id="g_strip"${g.strips?' checked':''}>含牆邊排（南北牆的單排攤位）</label>
-    <div class="row" style="margin:6px 0 0;align-items:center;gap:6px"><span style="white-space:nowrap">島的長度</span><select id="g_blk" style="flex:1">${[['','自動（照參考圖，攤位集中排）'],['6','小區塊 6m（每塊四面都是走道）'],['9','9m'],['12','12m'],['18','18m'],['24','長島 24m']].map(([v,t])=>`<option value="${v}"${String(g.blk||'')===v?' selected':''}>${t}</option>`).join('')}</select></div></div>
+    <div class="row" style="margin:6px 0 0;align-items:center;gap:6px"><span style="white-space:nowrap">島的長度</span><select id="g_blk" style="flex:1">${[['','自動（南一島長約 12m，四周都是走道）'],['6','小區塊 6m（每塊四面都是走道）'],['9','9m'],['12','12m'],['18','18m'],['24','長島 24m']].map(([v,t])=>`<option value="${v}"${String(g.blk||'')===v?' selected':''}>${t}</option>`).join('')}</select></div></div>
 <div class="sec" style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;padding:8px 10px"><label class="chk" style="margin:0"><input type="checkbox" id="g_keep"${g.keep?' checked':''}><b>保留我已排的攤位，只排剩下的</b></label><p class="hint" style="margin:4px 0 0">先自己排好一部分（例如 70%），勾這個再按「產生建議排法」：已經在圖上的攤位不動，名單上還沒排到的公司才由系統補進空位。用隔板封起來的地方不會排。</p></div>
 ${useEx?`<div class="sec"><span class="h">③ 名單</span>
     <div class="note ok">已匯入 <b>${exs.length}</b> 家・<b>${rd(exs.reduce((a,x)=>a+x.cw*x.cd,0))}</b> 攤，會掛公司名排進去<a href="#" id="goEx" style="margin-left:6px">看名單</a></div>
@@ -1641,7 +1645,7 @@ ${useEx?`<div class="sec"><span class="h">③ 名單</span>
         <table class="tier"><colgroup><col style="width:54px"><col style="width:42px"><col style="width:42px"><col style="width:54px"><col><col style="width:30px"></colgroup><tr><th></th><th>寬</th><th>深</th><th>家數</th><th>類別</th><th></th></tr>
     ${g.tiers.map((t,i)=>`<tr data-t="${i}"><td class="u">${rd(t.cw*t.cd)} 攤</td><td><input type="number" step="0.5" min="0.5" data-k="cw" value="${t.cw}" aria-label="寬（格）"></td><td><input type="number" step="0.5" min="0.5" data-k="cd" value="${t.cd}" aria-label="深（格）"></td><td><input type="number" min="0" data-k="n" value="${t.n}" aria-label="家數"></td><td><select data-k="cat" aria-label="類別" title="${esc(catOf(t.cat).name)}" style="box-shadow:inset 5px 0 0 ${esc(catOf(t.cat).color)}">${catOpts(t.cat)}</select></td><td><button class="x" data-rm="${i}" aria-label="刪除這列">✕</button></td></tr>`).join('')}</table>
     <div class="sum"><button class="btn ghost" id="t_add">＋ 新增級距</button><span>${tn} 家・${rd(tu)} 攤</span></div>
-    <div class="style" style="background:var(--acc2)"><span><b>其餘自動</b>　${ar.rn>0?`${ar.rn} 家 → 2 攤 × <b>${ar.n2}</b>、1 攤 × <b>${ar.n1}</b>`:(N?'沒有剩餘家數':'先填家數才會自動算')}<br><span style="color:var(--mute)">表格只填大攤，剩下的家數自動分成 2 攤或 1 攤</span></span><select class="sel" id="g_acat" aria-label="其餘的類別" style="max-width:120px;box-shadow:inset 5px 0 0 ${esc(catOf(g.autoCat).color)}">${catOpts(g.autoCat)}</select></div>
+    <div class="style" style="background:var(--acc2)"><span><b>其餘自動</b>　${ar.rn>0?(N?`${ar.rn} 家 → 2 攤 × <b>${ar.n2}</b>、1 攤 × <b>${ar.n1}</b>`:`沒填家數：剩下 <b>${ar.n1}</b> 攤都當 1 攤（單人攤位）`):(N?'沒有剩餘家數':'先填家數或總攤數')}<br><span style="color:var(--mute)">表格只填大攤，剩下的家數自動分成 2 攤或 1 攤</span></span><select class="sel" id="g_acat" aria-label="其餘的類別" style="max-width:120px;box-shadow:inset 5px 0 0 ${esc(catOf(g.autoCat).color)}">${catOpts(g.autoCat)}</select></div>
     </details>
     <details class="rules" id="catBox"${genPane.catOpen?' open':''}><summary>類別（展區）：名稱、顏色、指定樓層／區</summary><div class="cats">${S.cats.map((c,i)=>`<div class="catr"><input type="color" data-ci="${i}" data-ck="color" value="${esc(c.color)}" aria-label="顏色"><input type="text" data-ci="${i}" data-ck="name" value="${esc(c.name)}" aria-label="類別名稱"><select class="sel" data-ci="${i}" data-ck="pin" aria-label="指定樓層或區" title="指定這個展區放哪層樓或哪一區">${pinOpts(c.pin)}</select><button class="x" data-cdel="${i}" aria-label="刪除類別">✕</button></div>`).join('')}<button class="btn ghost" id="c_add" style="justify-self:start">＋ 新增類別</button></div></details>
     
@@ -1650,7 +1654,7 @@ ${useEx?`<div class="sec"><span class="h">③ 名單</span>
         <table class="tier"><colgroup><col style="width:54px"><col style="width:42px"><col style="width:42px"><col style="width:54px"><col><col style="width:30px"></colgroup><tr><th></th><th>寬</th><th>深</th><th>家數</th><th>類別</th><th></th></tr>
     ${g.tiers.map((t,i)=>`<tr data-t="${i}"><td class="u">${rd(t.cw*t.cd)} 攤</td><td><input type="number" step="0.5" min="0.5" data-k="cw" value="${t.cw}" aria-label="寬（格）"></td><td><input type="number" step="0.5" min="0.5" data-k="cd" value="${t.cd}" aria-label="深（格）"></td><td><input type="number" min="0" data-k="n" value="${t.n}" aria-label="家數"></td><td><select data-k="cat" aria-label="類別" title="${esc(catOf(t.cat).name)}" style="box-shadow:inset 5px 0 0 ${esc(catOf(t.cat).color)}">${catOpts(t.cat)}</select></td><td><button class="x" data-rm="${i}" aria-label="刪除這列">✕</button></td></tr>`).join('')}</table>
     <div class="sum"><button class="btn ghost" id="t_add">＋ 新增級距</button><span>${tn} 家・${rd(tu)} 攤</span></div>
-    <div class="style" style="background:var(--acc2)"><span><b>其餘自動</b>　${ar.rn>0?`${ar.rn} 家 → 2 攤 × <b>${ar.n2}</b>、1 攤 × <b>${ar.n1}</b>`:(N?'沒有剩餘家數':'先填家數才會自動算')}<br><span style="color:var(--mute)">表格只填大攤，剩下的家數自動分成 2 攤或 1 攤</span></span><select class="sel" id="g_acat" aria-label="其餘的類別" style="max-width:120px;box-shadow:inset 5px 0 0 ${esc(catOf(g.autoCat).color)}">${catOpts(g.autoCat)}</select></div>
+    <div class="style" style="background:var(--acc2)"><span><b>其餘自動</b>　${ar.rn>0?(N?`${ar.rn} 家 → 2 攤 × <b>${ar.n2}</b>、1 攤 × <b>${ar.n1}</b>`:`沒填家數：剩下 <b>${ar.n1}</b> 攤都當 1 攤（單人攤位）`):(N?'沒有剩餘家數':'先填家數或總攤數')}<br><span style="color:var(--mute)">表格只填大攤，剩下的家數自動分成 2 攤或 1 攤</span></span><select class="sel" id="g_acat" aria-label="其餘的類別" style="max-width:120px;box-shadow:inset 5px 0 0 ${esc(catOf(g.autoCat).color)}">${catOpts(g.autoCat)}</select></div>
     <details class="rules" id="catBox"${genPane.catOpen?' open':''}><summary>類別（展區）：名稱、顏色、指定樓層／區</summary><div class="cats">${S.cats.map((c,i)=>`<div class="catr"><input type="color" data-ci="${i}" data-ck="color" value="${esc(c.color)}" aria-label="顏色"><input type="text" data-ci="${i}" data-ck="name" value="${esc(c.name)}" aria-label="類別名稱"><select class="sel" data-ci="${i}" data-ck="pin" aria-label="指定樓層或區" title="指定這個展區放哪層樓或哪一區">${pinOpts(c.pin)}</select><button class="x" data-cdel="${i}" aria-label="刪除類別">✕</button></div>`).join('')}<button class="btn ghost" id="c_add" style="justify-self:start">＋ 新增類別</button></div></details>
     ${N||U?`<div class="note" style="margin-top:4px">${[st,su].filter(Boolean).join('　')}</div>`:''}
     ${exs.length?`<label class="chk"><input type="checkbox" id="g_ex"${g.useEx?' checked':''}>含廠商名單 ${exs.length} 家（掛公司名、優先排）</label>`:''}</div>
@@ -2305,7 +2309,7 @@ function wizScale(){const U=WZ.U||+S.gen.totalU||0;WZ.flow=true;
     <div class="row" style="justify-content:space-between;margin-top:14px"><button class="btn ghost" id="ws_back">${PL?'取消':'上一步'}</button><button class="btn pri" id="ws_next">下一步：場地與選區</button></div>`);
   $('#ws_f').onclick=()=>{WZ.flow=true;$('#fileXls').click()};$('#ws_back').onclick=()=>PL?closeM():wizard();$('#ws_show')&&($('#ws_show').onchange=e=>{S.gen.show=e.target.value;save()});
   $('#ws_u').oninput=()=>{if(+$('#ws_u').value>0){WZ.U=0;WZ.N=0}};
-  $('#ws_next').onclick=()=>{const v=Math.round(+$('#ws_u').value||0);if(v>0){WZ.U=0;WZ.N=0;S.gen.totalU=v}else if(!WZ.U)return toast('請上傳廠商總表，或填大約攤位數');
+  $('#ws_next').onclick=()=>{const v=Math.round(+$('#ws_u').value||0);if(v>0){WZ.U=0;WZ.N=0;S.gen.totalU=v;S.gen.total='';S.gen.tiers=[];S.gen.useEx=false}else if(!WZ.U)return toast('請上傳廠商總表，或填大約攤位數');
     S.pre=false;WZ.A=null;save();syncBlank();renderPane();wizAreas()}}
 function cfgsFor(V){const one=v=>v==='N2'?CONFIGS2:CONFIGS.filter(cfgOK);if(V.length===1)return one(V[0]);const o=[];one('N1').forEach(a=>one('N2').forEach(b=>o.push([...a,...b])));return o}
 function poolFor(V,U){const o=S.venues;S.venues=V;try{const cap=capAll(),n1only=V.join()==='N1',L=cfgsFor(V).map(A=>({A,c:A.reduce((t,a)=>t+(cap[a]||0),0),dual:new Set(A.filter(a=>vOf(a)==='N1').map(fOf)).size>1})).filter(x=>x.c>=U*1.02&&(!n1only||U<=1300||x.dual));
