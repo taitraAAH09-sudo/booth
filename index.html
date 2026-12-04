@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>攤位圖規劃台 V154</title>
+<title>攤位圖規劃台 V155</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -167,7 +167,7 @@ textarea.code{width:100%;min-height:90px;font:12px/1.45 ui-monospace,Consolas,mo
 </head>
 <body>
 <header>
-  <h1>攤位圖規劃台<small>V154</small></h1>
+  <h1>攤位圖規劃台<small>V155</small></h1>
   <div id="slots" role="group" aria-label="存檔"></div><div class="hbr" aria-hidden="true"></div>
   <div class="seg" role="group" aria-label="館別" id="simSeg" hidden></div>
   <div class="seg" role="group" aria-label="樓層"><button data-floor="1F" title="1F 一樓展場">1F</button><button data-floor="4F" title="4F 雲端展場">4F</button></div>
@@ -1082,7 +1082,7 @@ function lyPlace(f,list,LKf,bigOnly,tplOnly){let C=tplOnly?null:REFS.filter(r=>r
      同展區靠在一起、貼著已經排好的攤位排，島跟島之間的走道照去年 */
   if(!bigOnly){const G=1.5,X0=Math.floor(W.x0/G)*G,Y0=Math.floor(W.y0/G)*G,NX=Math.ceil((W.x1-X0)/G)+1,NY=Math.ceil((W.y1-Y0)/G)+1,gr=new Uint8Array(NX*NY),ci=v=>Math.round((v-X0)/G),cj=v=>Math.round((v-Y0)/G);
     const mark=(b,val,only)=>{const cov=only!=null,i0=cov?Math.floor((b.x-X0)/G+0.02):ci(b.x),j0=cov?Math.floor((b.y-Y0)/G+0.02):cj(b.y),i1=cov?Math.ceil((b.x+b.w-X0)/G-0.02):ci(b.x+b.w),j1=cov?Math.ceil((b.y+b.d-Y0)/G-0.02):cj(b.y+b.d);for(let j=Math.max(0,j0);j<Math.min(NY,j1);j++)for(let i=Math.max(0,i0);i<Math.min(NX,i1);i++){const k=j*NX+i;if(only==null||gr[k]===only)gr[k]=val}};
-    r.rects.forEach(([x,y,w,d])=>{let yy=y;{const N=FL.strips&&FL.strips.N;if(N&&y<0&&y>N[0]-0.2&&d<=3.2)yy=N[0]}const b={x,y:yy,w,d};const RG=ranges(),cy=yy+d/2,B0=FL.bands[0][0],B1=FL.bands[FL.bands.length-1][1];
+    r.rects.forEach(([x,y,w,d],ri)=>{if(STRICT&&!usedI.has(ri)&&w*d>=54-E)return;/* 去年的大攤／主題館今年沒來：那一大塊不要拿小攤亂塞（會變成沒有走道的一大坨），留給後面照規則排成正常的島 */let yy=y;{const N=FL.strips&&FL.strips.N;if(N&&y<0&&y>N[0]-0.2&&d<=3.2)yy=N[0]}const b={x,y:yy,w,d};const RG=ranges(),cy=yy+d/2,B0=FL.bands[0][0],B1=FL.bands[FL.bands.length-1][1];
       if(RG.some(([a,c])=>cy>=a-0.1&&cy<=c+0.1)||(cy<B0&&RG.some(([a])=>a<=B0+0.5))||(cy>B1&&RG.some(([,c])=>c>=B1-0.5)))mark(b,1)});
     busy.forEach(b=>mark(b,2,1));
     const free=(i0,j0,a,c)=>{if(i0<0||j0<0||i0+a>NX||j0+c>NY)return false;for(let j=j0;j<j0+c;j++)for(let i=i0;i<i0+a;i++)if(gr[j*NX+i]!==1)return false;return true};
