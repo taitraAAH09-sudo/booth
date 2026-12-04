@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>攤位圖規劃台 V155</title>
+<title>攤位圖規劃台 V156</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -167,7 +167,7 @@ textarea.code{width:100%;min-height:90px;font:12px/1.45 ui-monospace,Consolas,mo
 </head>
 <body>
 <header>
-  <h1>攤位圖規劃台<small>V155</small></h1>
+  <h1>攤位圖規劃台<small>V156</small></h1>
   <div id="slots" role="group" aria-label="存檔"></div><div class="hbr" aria-hidden="true"></div>
   <div class="seg" role="group" aria-label="館別" id="simSeg" hidden></div>
   <div class="seg" role="group" aria-label="樓層"><button data-floor="1F" title="1F 一樓展場">1F</button><button data-floor="4F" title="4F 雲端展場">4F</button></div>
@@ -1141,6 +1141,18 @@ function plugHoles(out){let n=0;const isE=b=>b.empty&&!b.name&&!b.locked&&!b.sta
     if(!ch)break}
   return n}
 /* 攤位之間不到 3m 的縫（例如今年比去年大 1m，吃掉一點走道）：把一邊整串推開到 3m 走道，不要留 1～2m 的怪縫（2.5m 是去年的小走道，保留） */
+/* 卡牆：攤位壓到沒開的區、隔板外或隔牆（常見是照去年位置、去年那一排跨到今年沒開的區）。先整攤推回場內；推不動就切掉壓到的那段；切完太小（空攤）就拿掉 */
+function fixOut(out){let n=0;const Z=unrented().concat(wallCut(out)),W=FL.wall,isB=b=>!b.lane&&!b.wall&&!(b.stage&&!b.feat);
+  const hit=r=>Z.some(z=>ov(z,r))||r.x<W.x0-0.2||r.y<W.y0-0.2||r.x+r.w>W.x1+0.2||r.y+r.d>W.y1+0.2;
+  for(let i=out.length-1;i>=0;i--){const b=out[i];if(!isB(b)||!hit(b))continue;
+    const z=Z.find(z=>ov(z,b));let done=false;
+    if(z){const sh=[[0,z.y+z.d-b.y],[0,z.y-(b.y+b.d)],[z.x+z.w-b.x,0],[z.x-(b.x+b.w),0]].filter(([dx,dy])=>Math.abs(dx)+Math.abs(dy)<=6+E).sort((p,q)=>Math.abs(p[0])+Math.abs(p[1])-Math.abs(q[0])-Math.abs(q[1]));
+      for(const[dx,dy]of sh){const r={x:rd(b.x+dx),y:rd(b.y+dy),w:b.w,d:b.d};if(hit(r)||MAIN.some(m=>ov(m,r))||out.some(o=>o!==b&&!o.lane&&ov(o,r)))continue;b.x=r.x;b.y=r.y;done=true;break}
+      if(!done){/* 切掉壓到的那段 */const r={x:b.x,y:b.y,w:b.w,d:b.d};if(z.w>=z.d||z.w>=b.w-E){if(z.y<=b.y+E){const e=r.y+r.d;r.y=rd(z.y+z.d);r.d=rd(e-r.y)}else r.d=rd(z.y-r.y)}else{if(z.x<=b.x+E){const e=r.x+r.w;r.x=rd(z.x+z.w);r.w=rd(e-r.x)}else r.w=rd(z.x-r.x)}
+        r.w=Math.floor(r.w/1.5+0.02)*1.5;r.d=Math.floor(r.d/1.5+0.02)*1.5;if(r.w>=3-E&&r.d>=3-E&&!hit(r)){Object.assign(b,r);done=true}}}
+    if(!done&&b.empty&&!b.name){out.splice(i,1);done=true}
+    if(done)n++}
+  return n}
 function widenGaps(out){let n=0;const mv=b=>!b.locked&&!b.lane&&!b.wall&&!(b.stage&&!b.feat)&&!b.pin,Z=unrented().concat(wallCut(out));
   const chain=(o,dx,dy)=>{const S0=[o];for(let k=0;k<S0.length;k++){const c=S0[k];out.forEach(p=>{if(S0.includes(p)||p.lane)return;const tt=dy?(Math.min(p.x+p.w,c.x+c.w)-Math.max(p.x,c.x)>0.3&&(dy>0?Math.abs(p.y-(c.y+c.d))<0.2:Math.abs(p.y+p.d-c.y)<0.2)):(Math.min(p.y+p.d,c.y+c.d)-Math.max(p.y,c.y)>0.3&&(dx>0?Math.abs(p.x-(c.x+c.w))<0.2:Math.abs(p.x+p.w-c.x)<0.2));if(tt)S0.push(p)})}
     if(S0.some(p=>!mv(p))||S0.length>14)return false;const rs=S0.map(p=>({x:rd(p.x+dx),y:rd(p.y+dy),w:p.w,d:p.d}));
@@ -1330,7 +1342,7 @@ function generate0(silent,relax=0,calib=null,depth=0,fin=false){BIGA=relax>=2?99
     gapInfo.sn=(gapInfo.sn||0)+snapAisle(out);
     LOCKS=[];out.forEach(b=>{if(b.tmpLock){b.locked=false;delete b.tmpLock}});
     /* 照去年位置的攤位解鎖後再推一次：島貼齊主走道；零散的小攤補進島的缺角 */
-    LOCKS=unrented().concat(wallCut(out));gapInfo.sn=(gapInfo.sn||0)+snapAisle(out);widenGaps(out);gapInfo.ph=(gapInfo.ph||0)+plugHoles(out);dropLoneEmpty(out);LOCKS=[];if(g.number)autoNumber(out);
+    LOCKS=unrented().concat(wallCut(out));gapInfo.sn=(gapInfo.sn||0)+snapAisle(out);widenGaps(out);gapInfo.ob=(gapInfo.ob||0)+fixOut(out);gapInfo.ph=(gapInfo.ph||0)+plugHoles(out);dropLoneEmpty(out);LOCKS=[];if(g.number)autoNumber(out);
     S.plans[f]=out;if(fail.length>fail0)(gapInfo.ff=gapInfo.ff||[]).push(f);all=all.concat(out);const so=out.filter(b=>!b.empty&&!b.stage&&!b.lane&&!b.wall);per[f]={n:so.length,u:rd(so.reduce((a,b)=>a+units(b),0))};
   }
   g.isl=keep.isl;g.islW=keep.islW;SPREAD=0;
