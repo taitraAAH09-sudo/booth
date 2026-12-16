@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>攤位圖規劃台 V157</title>
+<title>攤位圖規劃台 V158</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -163,11 +163,12 @@ textarea.code{width:100%;min-height:90px;font:12px/1.45 ui-monospace,Consolas,mo
 #pngOut img{max-width:100%;border:1px solid var(--line);margin-top:8px}
 @media(max-width:900px){body{overflow:auto;height:auto}main{grid-template-columns:1fr}#stage{height:70vh}aside{border-left:0;border-top:1px solid var(--line)}.g4{grid-template-columns:repeat(2,minmax(0,1fr))}.spacer{display:none}}
 .hiCard{position:relative}.hcBadge{position:absolute;top:10px;right:10px;font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px;background:#eef4ff;color:#1d4ed8;border:1px solid #c7d7fe;line-height:1.4}.hcBadge.wip{animation:wipBlink 1.1s ease-in-out infinite;background:#facc15;color:#1f2937;border:2px solid #1f2937;font-size:17px;font-weight:800;padding:5px 14px;top:8px;right:8px;box-shadow:0 3px 8px rgba(0,0,0,.18);z-index:2;transform:rotate(4deg)}.hcWip{position:absolute;left:0;right:0;bottom:0;height:12px;border-radius:0 0 14px 14px;background:repeating-linear-gradient(-45deg,#facc15 0 12px,#1f2937 12px 24px);opacity:.9}#blankPlan{overflow:hidden;border:2px dashed #e0b400}@keyframes wipBlink{0%,100%{opacity:1;filter:none}50%{opacity:.55;filter:brightness(1.25)}}.hcTape{position:absolute;left:-30%;right:-30%;top:70%;height:22px;transform:rotate(-9deg);background:repeating-linear-gradient(-45deg,#facc15 0 14px,#1f2937 14px 28px);box-shadow:0 2px 6px rgba(0,0,0,.25);opacity:.92;pointer-events:none;display:flex;align-items:center;justify-content:center}.hcTape b{background:#facc15;color:#1f2937;font-size:12px;padding:1px 10px;border-radius:3px;letter-spacing:2px;animation:wipBlink 1.1s ease-in-out infinite}
+.hello{position:relative}.feeVer{position:absolute;top:18px;right:20px;font-size:12px;font-weight:600;padding:4px 10px;border-radius:999px;background:#ecfdf3;color:#067647;border:1px solid #abefc6}
 </style>
 </head>
 <body>
 <header>
-  <h1>攤位圖規劃台<small>V157</small></h1>
+  <h1>攤位圖規劃台<small>V158</small></h1>
   <div id="slots" role="group" aria-label="存檔"></div><div class="hbr" aria-hidden="true"></div>
   <div class="seg" role="group" aria-label="館別" id="simSeg" hidden></div>
   <div class="seg" role="group" aria-label="樓層"><button data-floor="1F" title="1F 一樓展場">1F</button><button data-floor="4F" title="4F 雲端展場">4F</button></div>
@@ -197,6 +198,7 @@ textarea.code{width:100%;min-height:90px;font:12px/1.45 ui-monospace,Consolas,mo
 </header>
 <main>
   <div id="blankMsg"><div class="hello">
+    <div class="feeVer" title="場租、清潔費、進出場冷氣都已換成這一版">收費基準 2027.01 適用版</div>
     <div class="hiIcon" aria-hidden="true">🗺️</div>
     <h2>嗨，今天要做什麼？</h2>
     <p class="lead">兩件事分開做，選你需要的就好。</p>
@@ -1677,10 +1679,12 @@ function capFor0(f){if((S.sim||'N1')==='N2'){const F=FLB.N2[f],o={};F.areas.forE
   const cur=S.floor;if(f!==cur)setFloor(f,true);const o={};
   FL.areas.forEach(a=>{const zs=gridify(buildZones(g,[a])),em=[];fillRest(zs,em);o[a]=Math.round(em.reduce((s,b)=>s+b.w*b.d/9,0))});
   if(f!==cur)setFloor(cur,true);return CAPC[key]=o}
-/* 外貿協會台北南港展覽館 1 館展覽場地租用收費基準（2024.01 修訂）：[進出場/日, 展出/日, 進出場超時/時, 展出超時/時]，未稅 */
-/* 南二（2025.12 修訂）：P/Q 1F、R/S 4F */
+/* 外貿協會台北南港展覽館 1、2 館展覽場地租用收費基準（2026.12 修訂、2027.01 起適用）：[進出場/日, 展出/日, 進出場超時/時, 展出超時/時]，未稅。南二 P/Q 1F、R/S 4F */
 const FEE={P:[544000,1088000,65700,131400],Q:[544000,1088000,65700,131400],R:[534700,1069400,64600,129200],S:[534700,1069400,64600,129200],I:[492600,985200,59500,119000],J:[475000,950000,57300,114600],K:[492600,985200,59500,119000],L:[539200,1078400,65100,130200],M:[567000,1134000,68400,136800],N:[539200,1078400,65100,130200]};
-const CLEAN=[0,15000,30000,40000,55000,60000,80000];
+/* 清潔費（2027 年提供展覽設施及服務項目，2026.12.07 修訂）：每區每天 19,000（含稅），南一、南二一樣，照區數直接乘；舊版是 1 區 15,000、2 區 30,000、3 區 40,000…不是直線 */
+const CLEAN_PER=19000,CLEAN=[0,1,2,3,4,5,6].map(n=>n*CLEAN_PER);
+/* 進出場期間冷氣（含稅，每區每小時）：南一 22,615、南二 27,900 */
+const AC_PRICE={N1:22615,N2:27900};
 const AREA_M2={I:7750,J:7180,K:7750,L:7560,M:7560,N:7560};
 const areaIn=(f,b)=>{const F=FLOORS[f],c=b.y+b.d/2;return F.areas.find(a=>c<F.areaY[a][1])||F.areas[F.areas.length-1]};
 /* 附加費：雙層（2 樓面積 × 該區每㎡展出場地費 × 50% × 展出天數，未稅）、超高（每 18㎡ 一單位 10 萬，含稅，無條件進位）、冷氣、護理師、保全 */
@@ -1688,8 +1692,8 @@ function extrasOf(c,A){c=c||S.cost;const x=c.ex||{},dd=[],hi=[];
   ['1F','4F'].forEach(f=>(S.plans[f]||[]).forEach(b=>{const a=areaIn(f,b),who=b.name||b.no||'攤位';
     if(b.dd>0)dd.push({who,a,m2:b.dd,fee:b.dd*FEE[a][1]/AREA_M2[a]*0.5*c.showD});
     if(b.hi>0){const u=Math.max(1,Math.ceil(b.hi/18-1e-9));hi.push({who,a,m2:b.hi,u,fee:u*100000,warn:units(b)<4-E})}}));
-  const ddS=dd.reduce((t,o)=>t+o.fee,0),hiS=hi.reduce((t,o)=>t+o.fee,0),ac=(+x.acP||0)*(+x.acH||0)*(A?A.length:0),days=c.inD+c.showD+c.outD,nurse=(x.nN===undefined||x.nN===''?1:+x.nN)*(+x.nP||0)*days,sec=+x.sec||0;
-  return{dd,hi,ddS,hiS,ac,nurse,sec,days,net:ddS+ac+hiS/1.05+(nurse+sec)/1.05,total:ddS*1.05+ac*1.05+hiS+nurse+sec}}
+  const ddS=dd.reduce((t,o)=>t+o.fee,0),hiS=hi.reduce((t,o)=>t+o.fee,0),ac=(A||[]).reduce((t,a)=>t+(x.acP!==undefined&&x.acP!==''?+x.acP:AC_PRICE[vOf(a)]),0)*(+x.acH||0),days=c.inD+c.showD+c.outD,nurse=(x.nN===undefined||x.nN===''?1:+x.nN)*(+x.nP||0)*days,sec=+x.sec||0;
+  return{dd,hi,ddS,hiS,ac,nurse,sec,days,net:ddS+ac/1.05+hiS/1.05+(nurse+sec)/1.05,total:ddS*1.05+ac+hiS+nurse+sec}}/* 冷氣牌價是含稅價 */
 const $$n=v=>'NT$ '+Math.round(v).toLocaleString('en-US');
 const fOf=a=>'IJKPQ'.includes(a)?'1F':'4F';
 const VEN={N1:{n:'南港1館',s:'南一',a:['I','J','K','L','M','N']},N2:{n:'南港2館',s:'南二',a:['P','Q','R','S']}},VENS=()=>Array.isArray(S.venues)&&S.venues.length?['N1','N2'].filter(v=>S.venues.includes(v)):[S.venue==='N2'?'N2':'N1'],VK=()=>VENS()[0],AR=()=>VENS().flatMap(v=>VEN[v].a),isN2=()=>VENS().join()==='N2',vOf=a=>'PQRS'.includes(a)?'N2':'N1';
@@ -1907,7 +1911,7 @@ function costPane(P){
       return tu?`<div class="sec"><span class="h">攤位計費（柱子另外算）</span><ul class="list"><li style="cursor:default"><span>已配置攤數</span><span>${rd(tu)} 攤</span></li><li style="cursor:default"><span>整根包柱的攤位</span><span>${pc} 個・折抵 ${pd} 格</span></li><li style="cursor:default;font-size:15px"><span><b>實收攤數</b></span><span><b>${rd(tu-pd)} 攤</b></span></li></ul>${list.length?`<details class="rules"><summary>看含柱攤位</summary><p>${list.map(esc).join('<br>')}</p></details>`:''}<p class="hint">沒碰到柱子的攤位照原攤數收；整根包柱的每根少收 1 格。</p></div>`:''})()}
     <div class="sec"><span class="h">場地費繳款（含稅）</span><ul class="list">
     ${[['訂金 20%','檔期確定時',.2],['第二期 30%','起租日 120 天前',.3],['尾款 50%','起租日 30 天前',.5],['保證金 10%','起租日 30 天前（展後結算）',.1]].map(([a,b,p])=>`<li style="cursor:default"><span>${a}<br><small style="color:var(--mute)">${b}</small></span><span>${$$n((r.rent+r.tax)*p)}</span></li>`).join('')}</ul>
-    <p class="hint">依「外貿協會台北南港展覽館 1 館展覽場地租用收費基準」2024.01 修訂版試算。假日展出加收當日場地費 5%；清潔費併保證金結算。雙層／超高依攤位勾選自動計入，冷氣、護理師、保全在週曆試算表填寫；實際以合約為準。</p></div>`;
+    <p class="hint">依「外貿協會台北南港展覽館 1、2 館展覽場地租用收費基準」2027.01 適用版試算（清潔費每區每天 19,000）。假日展出加收當日場地費 5%；清潔費併保證金結算。雙層／超高依攤位勾選自動計入，冷氣、護理師、保全在週曆試算表填寫；實際以合約為準。</p></div>`;
   P.innerHTML=h;bindCost();
 }
 function bindCost(){$$('[data-drop]').forEach(b=>b.onclick=()=>{const a=b.dataset.drop;push();S.areas[a]=false;S.lim[fOf(a)]={};setFloor(S.floor,true);commit();toast(`已不租 ${a} 區，記得按「產生建議排法」重排`)});$$('[data-full]').forEach(b=>b.onclick=()=>{const f=fOf(b.dataset.full);push();S.lim[f]={};setFloor(S.floor,true);commit();toast('隔牆已回原位，按「產生建議排法」重排')});$$('[data-unman]').forEach(b=>b.onclick=()=>{const a=b.dataset.unman;push();const pa={...(S.cost.pa||{})};pa[a]={...(pa[a]||{})};delete pa[a].used;S.cost.pa=pa;commit()});$('#reEst')&&($('#reEst').onclick=()=>{const A=AR().filter(a=>S.areas[a]),b0=costOf(A);push();const pa={...(S.cost.pa||{})};A.forEach(a=>{if(pa[a]){pa[a]={...pa[a]};delete pa[a].used}});S.cost.pa=pa;save();renderPane();const b1=costOf(A),d=(b1.rent+b1.tax)-(b0.rent+b0.tax);toast(`已依平面圖重新估價：總場地費 ${$$n(b1.rent+b1.tax)}${d?`（${d>0?'+':''}${Math.round(d).toLocaleString()}）`:'（沒變）'}`)});$$('[data-c]').forEach(i=>i.onchange=()=>{const k=i.dataset.c;S.cost[k]=i.type==='checkbox'?i.checked:i.type==='date'?i.value:Math.max(0,+i.value||0);if(k==='inD'||k==='showD'||k==='outD'||k==='start'){S.cost.otd={};S.cost.hol={}}save();renderPane()});
@@ -1948,7 +1952,7 @@ function costCal(wiz){const c=S.cost;if(!c.start){const d=new Date();d.setDate(d
         ${VENS().filter(v=>A.some(a=>vOf(a)===v)).map(v=>`<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px">${['1F','4F'].map(f=>`<div style="display:grid;grid-template-columns:${VENS().length>1?'52px':'28px'} repeat(3,minmax(0,1fr));gap:6px;align-items:center"><span class="hint" style="margin:0">${VENS().length>1?VEN[v].s+' ':''}${f}</span>${A.filter(a=>vOf(a)===v&&fOf(a)===f).map(one).join('')||'<span class="hint" style="margin:0;grid-column:span 3">—</span>'}</div>`).join('')}</div>`).join('')}</div>`})()}
     <div class="scroll"><table style="border-collapse:separate;border-spacing:4px;width:100%;min-width:640px;table-layout:fixed"><tr>${['一','二','三','四','五','六','日'].map((d,i)=>`<th style="font-weight:500;color:${i>4?'var(--bad)':'var(--mute)'};font-size:13px">星期${d}</th>`).join('')}</tr>
       ${weeks.map(w=>`<tr>${w.map(cell).join('')}</tr>`).join('')}</table></div>
-    <p class="hint" style="font-size:12px;line-height:1.7;margin:6px 2px 0">依 2025.12 收費基準：進出場每日 07:00–16:00、展出 09:00–17:00（或 10:00–18:00）。進場提早到 04–06 點開始仍算同一天（04–07 是否免費可問館方）；做到 17:00 加 1 小時、18:00 加 2 小時<br>延長按實際時數，至少 1 小時；超過半小時按 1 小時、不足半小時按半小時。延長展出按展出超時費，晚間進出場按進出場超時費<br>出場日可按時計（進出場費÷9，至少 4h；06–07 免費 1 小時）；最後一天展後出場，若翌日沒租仍連夜撤場加 20%</p>
+    <p class="hint" style="font-size:12px;line-height:1.7;margin:6px 2px 0">依 2027.01 收費基準：進出場每日 07:00–16:00、展出 09:00–17:00（或 10:00–18:00）。進場提早到 04–06 點開始仍算同一天（04–07 是否免費可問館方）；做到 17:00 加 1 小時、18:00 加 2 小時<br>延長按實際時數，至少 1 小時；超過半小時按 1 小時、不足半小時按半小時。延長展出按展出超時費，晚間進出場按進出場超時費<br>出場日可按時計（進出場費÷9，至少 4h；06–07 免費 1 小時）；最後一天展後出場，若翌日沒租仍連夜撤場加 20%</p>
     ${otl.length?`<h3>加班明細</h3><ul class="list">${otl.map(x=>`<li style="cursor:default"><span>${x.d.getMonth()+1}/${x.d.getDate()}（${'日一二三四五六'[x.wd]}）${x.type==='show'?'延長展出':'進出場加班'} ${x.ot} 小時 × ${A.length} 區</span><span>${$$n((x.type==='show'?o1:o0)*x.ot)}</span></li>`).join('')}</ul>`:''}
     ${cd.some(x=>x.hr||x.io2)?`<h3>撤場計費</h3><ul class="list">${cd.filter(x=>x.hr).map(x=>`<li style="cursor:default"><span>${x.d.getMonth()+1}/${x.d.getDate()} 出場按時計（${r.rows.map(o=>`${o.a} ${o.hrH}h×${o.hu.toLocaleString()}`).join('、')}）</span><span>${$$n(r.rows.reduce((t,o)=>t+o.hr,0))}</span></li>`).join('')}${cd.filter(x=>x.io2).map(x=>{const m=x===lastShow&&c.outD===0?1.2:1;return `<li style="cursor:default"><span>${x.d.getMonth()+1}/${x.d.getDate()} ${x===lastShow?'展後出場超時':'晚間進出場'} ${x.io2} 小時（進出場超時費${m>1?' ×1.2，翌日沒租':''}）× ${A.length} 區</span><span>${$$n(A.reduce((t,a)=>t+Math.round(FEE[a][2]*m),0)*x.io2)}</span></li>`}).join('')}</ul>`:''}
     <h3>各區結算（照館方結算單算法）<button class="btn pri stBlink" id="cl_st" style="float:right">📄 看結算單格式</button></h3>
@@ -1973,14 +1977,14 @@ function costCal(wiz){const c=S.cost;if(!c.start){const d=new Date();d.setDate(d
       ${!r.ex.dd.length&&!r.ex.hi.length?'<li style="cursor:default;color:var(--mute)"><span>雙層／超高：在平面圖雙擊攤位勾選，這裡會自動帶入</span><span></span></li>':''}
     </ul>
     <div class="g4" style="margin-top:8px">
-      <div><label>冷氣牌價（元／區／時）</label><input type="number" min="0" data-xf="acP" value="${esc((c.ex||{}).acP||'')}" placeholder="依當時公告"></div>
+      <div><label>冷氣（元／區／時，含稅）</label><input type="number" min="0" data-xf="acP" value="${esc((c.ex||{}).acP||'')}" placeholder="南一 22,615／南二 27,900"></div>
       <div><label>進出場冷氣總時數</label><input type="number" min="0" data-xf="acH" value="${esc((c.ex||{}).acH||'')}"></div>
       <div><label>護理師人數</label><input type="number" min="0" data-xf="nN" value="${esc((c.ex||{}).nN??1)}"></div>
       <div><label>護理師日薪</label><input type="number" min="0" data-xf="nP" value="${esc((c.ex||{}).nP||'')}" placeholder="自聘"></div>
       <div style="grid-column:span 2"><label>保全費（與館方合約商議定，含稅）</label><input type="number" min="0" data-xf="sec" value="${esc((c.ex||{}).sec||'')}"></div>
     </div>
     <ul class="list" style="margin-top:8px">
-      ${r.ex.ac?`<li style="cursor:default"><span>冷氣 ${A.length} 區 × ${(c.ex||{}).acH} 時（未稅＋5%）</span><span>${$$n(r.ex.ac*1.05)}</span></li>`:''}
+      ${r.ex.ac?`<li style="cursor:default"><span>冷氣 ${A.length} 區 × ${(c.ex||{}).acH} 時（含稅）</span><span>${$$n(r.ex.ac)}</span></li>`:''}
       ${r.ex.nurse?`<li style="cursor:default"><span>護理師 ${(c.ex||{}).nN===undefined||(c.ex||{}).nN===''?1:(c.ex||{}).nN} 人 × ${r.ex.days} 天（含進出場）</span><span>${$$n(r.ex.nurse)}</span></li>`:''}
       ${r.ex.sec?`<li style="cursor:default"><span>保全</span><span>${$$n(r.ex.sec)}</span></li>`:''}
       <li style="cursor:default"><span>附加費小計（含稅）</span><span>${$$n(r.ex.total)}</span></li>
