@@ -33,6 +33,8 @@ START = "10501"          # 民國 105 年 1 月 = 2016-01
 OUT_DIR = "exportdata"
 CROSS_COUNTRIES = 75     # i9203 統計項（國家/地區）數量
 CROSS_GOODS = 56         # i9203 複分類（貨品細分類）數量
+CROSS2_COUNTRIES = 75    # i8201 統計項（國家/地區）數量
+CROSS2_GOODS = 42        # i8201 複分類（主要貨品大類＋細項）數量
 LIMIT_C, LIMIT_G = 8, 20 # 網站每次查詢上限：8 個國家 × 20 項貨品
 SLEEP = 3                # 每次查詢之間休息幾秒，別給網站太大負擔
 
@@ -252,23 +254,13 @@ def main():
 
     print("4/4 國家 × 主要貨品大類（分批，給「其他」拆大類用）…")
     cross2 = {}
-    f = 0
-    while f < 150:
-        got_any = False
-        g = 0
-        while g < 120:
-            html = get({**common, "funid": "i8201", "fldspc": f"{f},{LIMIT_C},", "codspc0": f"{g},{LIMIT_G},"}, tries=2, fatal=False)
-            part = parse_cross(html) if html else {}
+    for f in range(0, CROSS2_COUNTRIES, LIMIT_C):
+        for g in range(0, CROSS2_GOODS, LIMIT_G):
+            nf, ng = min(LIMIT_C, CROSS2_COUNTRIES - f), min(LIMIT_G, CROSS2_GOODS - g)
+            print(f"  國家 {f + 1}-{f + nf}、大類 {g + 1}-{g + ng}")
+            html = get({**common, "funid": "i8201", "fldspc": f"{f},{nf},", "codspc0": f"{g},{ng},"})
+            cross2.update(parse_cross(html))
             time.sleep(SLEEP)
-            if not part:
-                break
-            got_any = True
-            cross2.update(part)
-            print(f"  國家 {f + 1}-{f + LIMIT_C}、大類 {g + 1}-{g + LIMIT_G}")
-            g += LIMIT_G
-        if not got_any:
-            break
-        f += LIMIT_C
 
     months = sorted(set(g_data) & set(c_data))
     if not months:
