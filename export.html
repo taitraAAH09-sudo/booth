@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>台灣出口：賣什麼、賣去哪 V21</title>
+<title>台灣出口：賣什麼、賣去哪 V22</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
 <style>
 :root{--fg:#1f2328;--muted:#5d6670;--bg:#f6f7f9;--panel:#fff;--line:#e3e6ea;--accent:#0b5cad;--good:#c62828;--bad:#1a7f37;   /* 台灣習慣：紅漲、綠跌 */--hi:#fff6d6;
@@ -99,7 +99,7 @@ footer p{margin:2px 0}
 <body>
 <div class="wrap">
   <header>
-    <h1>台灣出口：賣什麼、賣去哪<span class="ver">V21</span></h1>
+    <h1>台灣出口：賣什麼、賣去哪<span class="ver">V22</span></h1>
     <p class="lede" id="lede">資料載入中…</p>
     <p class="note" id="dataNote"></p>
     <div class="btns"><button class="btn" id="reload">↻ 重新讀取雲端</button><span id="kick"></span></div>
@@ -181,6 +181,8 @@ const CHILD = {'手提電腦':'自動資料處理機及其附屬單元','工業�
   'DRAM':'積體電路','非動力自行車':'自行車','電動自行車':'自行車'};
 const fmt = d3.format(',.1f');
 const yi = v => fmt(v/100);              // 百萬美元 → 億美元
+// 金額自動換單位：1 億以上寫「億」，不到 1 億寫「萬」（例 0.35 百萬 → 35 萬）
+const amt = v => Math.abs(v)>=99.95 ? fmt(v/100)+' 億' : (Math.abs(v)>=0.005 ? d3.format(',.0f')(v*100)+' 萬' : '0');
 const pct = (a,b) => b>0 ? fmt(a/b*100)+'%' : '—';
 let D, M, sel = null, selG = null, selO = null, selFrom = null, period = null;
 
@@ -325,7 +327,7 @@ function render(){
   // 摘要
   const L = $('lede'); L.replaceChildren();
   const b = (t,c)=>{ const x=el('b',c,t); return x; };
-  L.append(b(label(period)), '台灣出口 ', b(yi(total)), ' 億美元，比去年同期',
+  L.append(b(label(period)), '台灣出口 ', b(amt(total)), '美元，比去年同期',
     chg==null ? '（沒有去年資料可比）' : b((chg>=0?'多 ':'少 ')+fmt(Math.abs(chg))+'%', chg>=0?'good':'bad'),
     '。主要貨品中賣最多的是 ', b(topG?topG.name:'—'), '（占 ', b(topG?pct(topG.v,total):'—'), '），賣最多的地方是 ', b(topC?topC.name:'—'), '（占 ', b(topC?pct(topC.v,total):'—'), '）。');
   $('kTotal').textContent = yi(total);
@@ -406,7 +408,7 @@ function drawBranch(box, ctry, conts, total){
       else if(k==='good') openGood(d.data.full, d.parent && d.parent.data.full);
       else if(k==='other') openOther(d.data.of);
     })
-    .on('pointermove',(ev,d)=>tip.show(ev, d.data.full||d.data.name, yi(d.data.v)+' 億美元・占全部 '+pct(d.data.v,total)+(d.data.kind&&d.data.kind!=='root'?'（點名字看細節）':'')))
+    .on('pointermove',(ev,d)=>tip.show(ev, d.data.full||d.data.name, amt(d.data.v)+'美元・占全部 '+pct(d.data.v,total)+(d.data.kind&&d.data.kind!=='root'?'（點名字看細節）':'')))
     .on('pointerleave',()=>tip.hide());
   node.append('circle').attr('r',d=>d.depth===0?6:Math.max(3, Math.min(9, w(d)/2+2))).style('fill',d=>d.depth===0?'var(--fg)':col(d)).style('fill-opacity',d=>d.depth===3?0.7:1);
   // 展開／收合鈕：地區、可展開的國家
@@ -417,7 +419,7 @@ function drawBranch(box, ctry, conts, total){
     .style('paint-order','stroke').style('stroke','var(--panel)').style('stroke-width','4px').style('stroke-linejoin','round');
   lab.append('tspan').attr('class','nm').style('font-weight',d=>d.depth<2?700:500).text(d=>d.data.name);
   lab.append('tspan').attr('class','vv').attr('dx',6).style('fill','var(--muted)').style('font-variant-numeric','tabular-nums')
-    .text(d=> d.depth===0 ? yi(d.data.v)+' 億' : (narrow ? pct(d.data.v,total) : yi(d.data.v)+' 億・'+pct(d.data.v,total)));
+    .text(d=> d.depth===0 ? amt(d.data.v)+'' : (narrow ? pct(d.data.v,total) : amt(d.data.v)+'・'+pct(d.data.v,total)));
   if(narrow) lab.filter(d=>d.depth===0).remove();
   // 每欄文字放不下就先拿掉金額、再縮短名稱
   lab.filter(d=>d.depth>0).each(function(d){
@@ -495,8 +497,8 @@ function drawAlerts(){
       const li=el('li'); li.append(el('span','tg2',a.kind));
       const who=el('span','who'); who.append(el('b',null,a.who));
       const why = mode==='year'
-        ? label(period)+' '+yi(a.cur)+' 億，去年同期 '+yi(a.prev)+' 億'
-        : '這個月 '+yi(a.cur)+' 億，前 12 個月平均 '+yi(a.base)+' 億'+(a.yoy!=null?'；比去年同月'+(a.yoy>=0?'多 ':'少 ')+fmt(Math.abs(a.yoy*100))+'%':'')+'；平常一個月大約差 ±'+fmt(a.swing*100)+'%';
+        ? label(period)+' '+amt(a.cur)+'，去年同期 '+amt(a.prev)+''
+        : '這個月 '+amt(a.cur)+'，前 12 個月平均 '+amt(a.base)+''+(a.yoy!=null?'；比去年同月'+(a.yoy>=0?'多 ':'少 ')+fmt(Math.abs(a.yoy*100))+'%':'')+'；平常一個月大約差 ±'+fmt(a.swing*100)+'%';
       who.append(el('span','why',why));
       li.append(who, el('span','chg '+(a.r>=0?'good':'bad'), (a.r>=0?'+':'−')+fmt(Math.abs(a.r*100))+'%'));
       li.addEventListener('click',a.click); ul.append(li);
@@ -586,7 +588,7 @@ function drawCompare(){
   [['var(--c0)',Y+' 年'],['var(--muted-fill)',LY+' 年']].forEach(([c,t],i)=>{ const g=lg.append('g').attr('transform',`translate(${i*80},0)`); g.append('rect').attr('width',10).attr('height',10).attr('y',-9).attr('rx',2).style('fill',c); g.append('text').attr('x',14).style('font-size','12px').style('fill','var(--muted)').text(t); });
   const grp=svg.selectAll('g.mg').data(series).join('g').attr('class','mg').attr('transform',d=>`translate(${x(d.m)},0)`).style('cursor',d=>d.cur!=null?'pointer':'default')
     .on('click',(ev,d)=>{ if(d.cur!=null){ period=d.key; fillPeriods(); render(); } })
-    .on('pointermove',(ev,d)=>tip.show(ev, d.m+' 月：'+Y+' 年 '+(d.cur!=null?yi(d.cur)+' 億':'還沒有資料')+'，'+LY+' 年 '+(d.prev!=null?yi(d.prev)+' 億':'—'), '比去年同月 '+sign(d.yoy)+'・比上個月 '+sign(d.mom)))
+    .on('pointermove',(ev,d)=>tip.show(ev, d.m+' 月：'+Y+' 年 '+(d.cur!=null?amt(d.cur)+'':'還沒有資料')+'，'+LY+' 年 '+(d.prev!=null?amt(d.prev)+'':'—'), '比去年同月 '+sign(d.yoy)+'・比上個月 '+sign(d.mom)))
     .on('pointerleave',()=>tip.hide());
   grp.filter(d=>d.prev!=null).append('rect').attr('x',xi('prev')).attr('width',xi.bandwidth()).attr('y',d=>y(d.prev)).attr('height',d=>axisY-y(d.prev)).attr('rx',2).style('fill','var(--muted-fill)');
   grp.filter(d=>d.cur!=null).append('rect').attr('x',xi('cur')).attr('width',xi.bandwidth()).attr('y',d=>y(d.cur)).attr('height',d=>axisY-y(d.cur)).attr('rx',2)
@@ -624,7 +626,7 @@ function drawYears(box,W,narrow,sign,col,tip,tot){
   if(series.some(d=>d.key===period)) svg.append('rect').attr('x',x(period)-x.step()*x.paddingInner()/2).attr('y',4).attr('width',x.step()).attr('height',H-8).attr('rx',8).style('fill','#ffe9a8').style('opacity',0.7);
   const g=svg.selectAll('g.yg').data(series).join('g').attr('class','yg').attr('transform',d=>`translate(${x(d.key)},0)`).style('cursor','pointer')
     .on('click',(ev,d)=>{ period=d.key; fillPeriods(); render(); })
-    .on('pointermove',(ev,d)=>tip.show(ev, label(d.key)+'：'+yi(d.v)+' 億美元','比前一年 '+sign(d.yoy))).on('pointerleave',()=>tip.hide());
+    .on('pointermove',(ev,d)=>tip.show(ev, label(d.key)+'：'+amt(d.v)+'美元','比前一年 '+sign(d.yoy))).on('pointerleave',()=>tip.hide());
   g.append('rect').attr('width',x.bandwidth()).attr('y',d=>y(d.v)).attr('height',d=>axisY-y(d.v)).attr('rx',3).style('fill',d=>d.key===period?'var(--c1)':'var(--c0)');
   g.append('text').attr('x',x.bandwidth()/2).attr('y',d=>y(d.v)-5).attr('text-anchor','middle').style('font-size',narrow?'9px':'11px').style('font-weight',d=>d.key===period?700:500).text(d=>d3.format(',.0f')(d.v/100));
   g.append('text').attr('x',x.bandwidth()/2).attr('y',axisY+16).attr('text-anchor','middle').style('font-size',narrow?'10px':'11px').style('font-weight',d=>d.key===period?700:400).style('fill','var(--muted)').text(d=>narrow?d.key.slice(2):d.lab);
@@ -652,13 +654,13 @@ function drawPie(box, rows, total, onClick){
   const tip = tipFor(box);
   g.selectAll('path').data(d3.pie().sort(null).value(d=>d.v)(parts)).join('path').attr('d',arc)
     .style('fill',d=>d.data.c).style('stroke','#fff').style('stroke-width',1.5).style('cursor',d=>d.data.click?'pointer':'default')
-    .on('pointermove',(ev,d)=>tip.show(ev,d.data.k, yi(d.data.v)+' 億美元・'+pct(d.data.v,total)))
+    .on('pointermove',(ev,d)=>tip.show(ev,d.data.k, amt(d.data.v)+'美元・'+pct(d.data.v,total)))
     .on('pointerleave',()=>tip.hide()).on('click',(ev,d)=>{ if(d.data.click) onClick(d.data.k); });
-  g.append('text').attr('text-anchor','middle').attr('dy','-0.2em').style('font-size','11px').style('fill','var(--muted)').text('合計（億美元）');
-  g.append('text').attr('text-anchor','middle').attr('dy','1.1em').style('font-size','17px').style('font-weight',600).text(yi(total));
+  g.append('text').attr('text-anchor','middle').attr('dy','-0.2em').style('font-size','11px').style('fill','var(--muted)').text('合計（美元）');
+  g.append('text').attr('text-anchor','middle').attr('dy','1.1em').style('font-size','17px').style('font-weight',600).text(amt(total));
   const ul = el('ul','legend');
   for(const d of parts){ const li=el('li', d.click?'click':null); const sw=el('span','sw'); sw.style.background=d.c;
-    li.append(sw, el('span','nm',d.k), el('span','pc',pct(d.v,total)), el('span','vl',yi(d.v)+' 億'));
+    li.append(sw, el('span','nm',d.k), el('span','pc',pct(d.v,total)), el('span','vl',amt(d.v)+''));
     if(d.click) li.addEventListener('click',()=>onClick(d.k)); ul.append(li); }
   box.append(ul);
 }
@@ -680,7 +682,7 @@ function drawTree(box, nodes, total, onClick, colorOf, grouped){
   cell.append('rect').attr('width',d=>Math.max(0,d.x1-d.x0)).attr('height',d=>Math.max(0,d.y1-d.y0))
     .style('fill',(d,i)=> (colorOf && colorOf(d.data)) || fallback(d,i))
     .style('fill-opacity',d=> grouped ? 0.95-0.15*(d.parent.children.indexOf(d)%4) : 0.92)
-    .on('pointermove',(ev,d)=>tip.show(ev, d.data.full||d.data.name, yi(d.value)+' 億美元・占全部 '+pct(d.value,total)+(d.data.kind?'（點我看細節）':'')))
+    .on('pointermove',(ev,d)=>tip.show(ev, d.data.full||d.data.name, amt(d.value)+'美元・占全部 '+pct(d.value,total)+(d.data.kind?'（點我看細節）':'')))
     .on('pointerleave',()=>tip.hide()).on('click',(ev,d)=>onClick(d.data));
   cell.each(function(d){ const w=d.x1-d.x0, h=d.y1-d.y0; if(w<44||h<24) return; const g=d3.select(this);
     const t1=g.append('text').attr('x',5).attr('y',15).style('font-size','12px').style('fill','#fff').style('font-weight',600).text(d.data.name);
@@ -702,9 +704,9 @@ function trend(box, series, title){
   svg.selectAll('circle').data(series.filter(d=>cur.has(d.m))).join('circle').attr('cx',d=>x(d.m)).attr('cy',d=>y(d.v)).attr('r',3.5).attr('fill','var(--c1)');
   const tip = tipFor(t);
   svg.append('rect').attr('x',m.l).attr('y',0).attr('width',W-m.l-m.r).attr('height',H).attr('fill','transparent')
-    .on('pointermove',ev=>{ const [px]=d3.pointer(ev); let best=series[0],bd=1e9; for(const d of series){const dd=Math.abs(x(d.m)-px); if(dd<bd){bd=dd;best=d;}} tip.show(ev,label(best.m), yi(best.v)+' 億美元'); })
+    .on('pointermove',ev=>{ const [px]=d3.pointer(ev); let best=series[0],bd=1e9; for(const d of series){const dd=Math.abs(x(d.m)-px); if(dd<bd){bd=dd;best=d;}} tip.show(ev,label(best.m), amt(best.v)+'美元'); })
     .on('pointerleave',()=>tip.hide());
-  sec.append(el('div','note','單位：億美元，橘點是目前選的期間'));
+  sec.append(el('div','note','單位：億美元（0.1 億 = 1,000 萬），橘點是目前選的期間'));
 }
 
 function last24(fn){ const ids = idx(period); const end = ids.length? ids[ids.length-1] : M.length-1; const out=[]; for(let i=Math.max(0,end-23);i<=end;i++) out.push({m:M[i], v:fn(i)}); return out; }
@@ -713,10 +715,10 @@ function barList(box, rows, total, onClick, max=15, onOther=null, hl=null){
   const ul = el('ul','bars'); const top = rows.slice(0,max); const mx = d3.max(top,d=>d.v)||1;
   top.forEach((d,i)=>{ const li=el('li', onClick&&d.click!==false?'click':null); const bg=el('span','bg'); bg.style.width=(d.v/mx*100)+'%';
     if(hl && d.name===hl) li.classList.add('hl');
-    li.append(bg, el('span','rk',String(i+1)), el('span','nm',d.name+(hl && d.name===hl?'  ← 你點的':'')), el('span','pc',pct(d.v,total)), el('span','vl',yi(d.v)+' 億'));
+    li.append(bg, el('span','rk',String(i+1)), el('span','nm',d.name+(hl && d.name===hl?'  ← 你點的':'')), el('span','pc',pct(d.v,total)), el('span','vl',amt(d.v)+''));
     if(onClick&&d.click!==false) li.addEventListener('click',()=>onClick(d.name)); ul.append(li); });
   const rest = d3.sum(rows.slice(max),d=>d.v)+(rows.extra||0);
-  if(rest>0.05){ const li=el('li', onOther?'click':null); const bg0=el('span','bg'); bg0.style.width='0'; li.append(bg0, el('span','rk',''), el('span','nm', onOther?'其他（點了拆大類 ▸）':'其他'), el('span','pc',pct(rest,total)), el('span','vl',yi(rest)+' 億')); if(onOther) li.addEventListener('click',onOther); ul.append(li); }
+  if(rest>0.05){ const li=el('li', onOther?'click':null); const bg0=el('span','bg'); bg0.style.width='0'; li.append(bg0, el('span','rk',''), el('span','nm', onOther?'其他（點了拆大類 ▸）':'其他'), el('span','pc',pct(rest,total)), el('span','vl',amt(rest)+'')); if(onOther) li.addEventListener('click',onOther); ul.append(li); }
   box.append(ul);
 }
 
@@ -725,7 +727,7 @@ function header(side, title, total, prev){
   const close = el('button','btn','✕ 關閉'); close.style.float='right'; close.addEventListener('click',()=>{ sel=null; side.replaceChildren(el('div','empty','點左邊樹狀圖上的國家或洲，這裡會顯示出口到那裡的東西。')); });
   side.append(close, el('h2',null,title), el('div','note',label(period)));
   const p = el('p'); p.style.margin='8px 0 0';
-  p.append(el('span','big',yi(total)), ' 億美元　');
+  p.append(el('span','big',amt(total)), '美元　');
   if(prev>0){ const c=(total/prev-1)*100; p.append(el('span', c>=0?'good':'bad', '比去年同期'+(c>=0?'多 ':'少 ')+fmt(Math.abs(c))+'%')); }
   side.append(p);
 }
@@ -819,7 +821,7 @@ function openOther(name){
   const rows = X.goods.map((g,gi)=>({name:g, v:sum(gi)})).filter(d=>/^\d+\./.test(d.name) && d.v>0)
     .map(d=>({...d, name:shortName(d.name)==='其他'?'雜項製品':shortName(d.name), click:false})).sort((a,b)=>b.v-a.v);
   const all = tot || d3.sum(rows,d=>d.v);
-  const p=el('p'); p.style.margin='8px 0 0'; p.append(el('span','big',yi(all)),' 億美元'); box.append(p);
+  const p=el('p'); p.style.margin='8px 0 0'; p.append(el('span','big',amt(all)),'美元'); box.append(p);
   box.append(el('div','box','右邊列表裡的「其他」，是財政部沒有逐國細拆的貨品。這裡改用財政部另一張表，把出口到 '+name+' 的全部東西按 19 大類分，讓你看「其他」大概落在哪幾類。上面已經列出的主要貨品（例如積體電路）也包含在對應的大類裡（例如「機械及電機設備」）。'));
   const grid=el('div','gd'); box.append(grid); const left=el('div'), right=el('div'); grid.append(left,right);
   const s=el('div','sec'); s.append(el('h3',null,'19 大類排名')); left.append(s); barList(s, rows, all, null, 19);
@@ -838,7 +840,7 @@ function openGood(name, from){
   const close = el('button','btn','✕ 關閉'); close.style.float='right'; close.addEventListener('click',()=>{ selG=null; box.hidden=true; });
   box.append(close, el('h2',null,name+'：賣去哪些國家（排名）'), el('div','note',label(period)));
   const p=el('p'); p.style.margin='8px 0 0';
-  p.append(el('span','big',yi(tot)),' 億美元　');
+  p.append(el('span','big',amt(tot)),'美元　');
   if(prev>0){ const c=(tot/prev-1)*100; p.append(el('span', c>=0?'good':'bad', '比去年同期'+(c>=0?'多 ':'少 ')+fmt(Math.abs(c))+'%　')); }
   const rankAll = D.cross.goods.map((g,i)=>({g, v:crossSum(gl,ids,i)})).filter(d=>d.g!=='總計'&&!CHILD[d.g]).sort((a,b)=>b.v-a.v);
   const r = rankAll.findIndex(d=>d.g===name);
@@ -851,7 +853,7 @@ function openGood(name, from){
   rows.extra = Math.max(0, tot - d3.sum(rows,d=>d.v));
   const s2=el('div','sec'); s2.append(el('h3',null,'買最多的國家（點國家看它還買什麼）')); left.append(s2);
   barList(s2, rows, tot, k=>{ openCountry(k); }, 20, null, from);
-  if(from && !rows.slice(0,20).some(r=>r.name===from)){ const r=rows.findIndex(x=>x.name===from); if(r>=0) s2.append(el('div','note','你點進來的 '+from+'：第 '+(r+1)+' 名，'+yi(rows[r].v)+' 億、占 '+pct(rows[r].v,tot))); }
+  if(from && !rows.slice(0,20).some(r=>r.name===from)){ const r=rows.findIndex(x=>x.name===from); if(r>=0) s2.append(el('div','note','你點進來的 '+from+'：第 '+(r+1)+' 名，'+amt(rows[r].v)+'、占 '+pct(rows[r].v,tot))); }
   // 細項
   const kids = Object.keys(CHILD).filter(k=>CHILD[k]===name && D._xg[k]!=null);
   if(kids.length){
