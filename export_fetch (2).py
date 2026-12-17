@@ -1,0 +1,362 @@
+#!/usr/bin/env python3
+"""抓財政部統計處「海關進出口貿易統計」出口資料，給 export 網頁用（放在 booth repo，跟 ETF 成分強弱台同一套做法）。
+
+資料來源：https://web02.mof.gov.tw/njswww/（財政部共通性查詢）
+  - i8121 主要貨品別出口
+  - i8111 洲別／國別出口
+  - i9203 國家/地區 × 貨品細分類交叉表（網站限制每次最多 8 個國家 × 20 項貨品，照限制分批查）
+  - i8201 國家/地區 × 主要貨品大類交叉表（同樣分批）
+
+輸出（存回 repo，網頁直接讀）：
+  exportdata/export_data.json   全部資料
+  exportdata/meta.json          更新時間、資料到哪個月
+  exportdata/health.json        最近幾次雲端執行紀錄（網頁「叫雲端重抓」用來判斷跑完沒）
+
+什麼時候會真的重抓（每次約 20 分鐘）：
+  - 財政部出了新的月份
+  - 每月 16 日以後還沒重抓過（財政部約 15–18 日公布修正後的正式數字）
+  - 手動按 Run workflow、網頁按「叫雲端立刻重抓」、或改了程式
+  其他時候只花幾秒檢查一下就結束。
+"""
+import datetime as dt
+import json
+import os
+import re
+import sys
+import time
+from html.parser import HTMLParser
+
+import requests
+
+BASE = "https://web02.mof.gov.tw/njswww/webMain.aspx"
+START = "10501"          # 民國 105 年 1 月 = 2016-01
+OUT_DIR = "exportdata"
+CROSS_COUNTRIES = 75     # i9203 統計項（國家/地區）數量
+CROSS_GOODS = 56         # i9203 複分類（貨品細分類）數量
+CROSS2_COUNTRIES = 75    # i8201 統計項（國家/地區）數量
+CROSS2_GOODS = 42        # i8201 複分類（主要貨品大類＋細項）數量
+LIMIT_C, LIMIT_G = 8, 20 # 網站每次查詢上限：8 個國家 × 20 項貨品
+SLEEP = 3                # 每次查詢之間休息幾秒，別給網站太大負擔
+RECENT_MONTHS = 24       # 平常只重抓最近幾個月（第一次或名單變了才全部重抓）
+
+S = requests.Session()
+S.headers["User-Agent"] = "Mozilla/5.0 (export dashboard updater)"
+
+
+class Rows(HTMLParser):
+    """把 HTML 表格拆成一列一列，每格記下文字、是不是 th、colspan。"""
+
+    def __init__(self):
+        super().__init__()
+        self.rows, self.row, self.cell = [], None, None
+
+    def handle_starttag(self, tag, attrs):
+        if tag == "tr":
+            self.row = []
+        elif tag in ("td", "th") and self.row is not None:
+            a = dict(attrs)
+            try:
+                span = int(a.get("colspan") or 1)
+            except ValueError:
+                span = 1
+            self.cell = {"th": tag == "th", "span": span, "text": ""}
+
+    def handle_endtag(self, tag):
+        if tag in ("td", "th") and self.cell is not None and self.row is not None:
+            self.cell["text"] = re.sub(r"\s+", " ", self.cell["text"].replace("\u3000", " ")).strip()
+            self.row.append(self.cell)
+            self.cell = None
+        elif tag == "tr" and self.row is not None:
+            self.rows.append(self.row)
+            self.row = None
+
+    def handle_data(self, data):
+        if self.cell is not None:
+            self.cell["text"] += data
+
+
+YM = re.compile(r"^(\d{2,3})年\s*(\d{1,2})月$")
+
+
+def month_key(label):
+    m = YM.match(label)
+    if not m:
+        return None
+    return f"{int(m.group(1)) + 1911}-{int(m.group(2)):02d}"
+
+
+def num(s):
+    s = s.replace(",", "").strip()
+    if s in ("", "-", "－", "...", "…"):
+        return 0.0
+    try:
+        return float(s)
+    except ValueError:
+        return 0.0
+
+
+def get(params, tries=4, fatal=True):
+    for i in range(tries):
+        try:
+            r = S.get(BASE, params=params, timeout=180)
+            r.raise_for_status()
+            r.encoding = "utf-8"
+            if "查詢結果" not in r.text:
+                raise RuntimeError("網站沒有回傳查詢結果（可能參數錯誤或超過查詢上限）")
+            return r.text
+        except Exception as e:  # noqa: BLE001
+            print(f"  第 {i + 1} 次失敗：{e}", file=sys.stderr)
+            time.sleep(10 * (i + 1))
+    if fatal:
+        raise SystemExit("連續失敗，停止更新（舊的資料保留不動）")
+    return None
+
+
+def parse_simple(html):
+    """單層表頭：回傳 (欄名, {月份: [值...]})。"""
+    names, data = None, {}
+    for row in Rows_feed(html):
+        first = row[0]["text"] if row else ""
+        mk = month_key(first)
+        if mk:
+            data[mk] = [num(c["text"]) for c in row[1:]]
+        elif row and len(row) > 2 and not first:
+            names = [c["text"] for c in row[1:]]
+    if not names:
+        raise SystemExit("看不懂表格欄名，網站格式可能改了")
+    return names, data
+
+
+def parse_cross(html):
+    """兩層表頭（國家 → 貨品）：回傳 {(國家, 貨品): {月份: 值}}。"""
+    out, countries, goods, expect_country = {}, [], [], True
+    for row in Rows_feed(html):
+        if not row:
+            continue
+        first = row[0]["text"]
+        mk = month_key(first)
+        if mk:
+            expect_country = True
+            for (c, g), cell in zip(zip(countries, goods), row[1:]):
+                out.setdefault((c, g), {})[mk] = num(cell["text"])
+            continue
+        if first or len(row) < 2 or not any(c["text"] for c in row[1:]):
+            continue
+        labels = []
+        for c in row[1:]:
+            labels += [c["text"]] * c["span"]
+        if expect_country:
+            countries, expect_country = labels, False
+        else:
+            goods = labels
+    return out
+
+
+def Rows_feed(html):
+    p = Rows()
+    p.feed(html)
+    return p.rows
+
+
+def roc(d):
+    return f"{d.year - 1911}{d.month:02d}"
+
+
+def clean(s):
+    s = re.sub(r"\s*\(全選\)", "", s)
+    return re.sub(r"\(註\d+\)", "", s).strip()
+
+
+def prev_month(d, n=1):
+    y, m = d.year, d.month - n
+    while m <= 0:
+        y, m = y - 1, m + 12
+    return dt.date(y, m, 1)
+
+
+def detect_latest():
+    """問財政部最新有到哪個月（只查一個月、一個欄位，幾秒鐘）。"""
+    today = dt.date.today()
+    for n in (1, 2, 3):
+        d = prev_month(today, n)
+        html = get(dict(sys="220", ym=roc(d), ymt=roc(d), kind="21", type="1", cycle="1", outmode="0",
+                        compmode="00", outkind="1", utf="1", funid="i8121", fld0="1", codlst0="11"), tries=2, fatal=False)
+        if html:
+            try:
+                _, data = parse_simple(html)
+            except SystemExit:
+                continue
+            if f"{d.year}-{d.month:02d}" in data:
+                return d
+    raise SystemExit("問不到財政部最新月份，可能網站暫時有問題")
+
+
+def read_json(path, default):
+    try:
+        with open(path, encoding="utf-8") as fp:
+            return json.load(fp)
+    except Exception:  # noqa: BLE001
+        return default
+
+
+def write_health(note, full):
+    path = os.path.join(OUT_DIR, "health.json")
+    h = read_json(path, {"runs": []})
+    h["runs"] = ([{"t": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
+                   "trigger": os.environ.get("GITHUB_EVENT_NAME", "manual"), "full": full, "note": note}]
+                 + h.get("runs", []))[:20]
+    with open(path, "w", encoding="utf-8") as fp:
+        json.dump(h, fp, ensure_ascii=False, indent=1)
+
+
+def fetch_all(start, end):
+    common = dict(sys="220", ym=start, ymt=end, kind="21", type="1", cycle="1",
+                  outmode="0", compmode="00", outkind="1", utf="1")
+
+    print("1/4 主要貨品別出口…")
+    g_names, g_data = parse_simple(get({**common, "funid": "i8121", "fld0": "1", "codlst0": "1" * 60}))
+    time.sleep(SLEEP)
+
+    print("2/4 洲別／國別出口…")
+    c_names, c_data = parse_simple(get({**common, "funid": "i8111", "fld0": "1", "codlst0": "1" * 300}))
+    c_names = [n.replace("/ 出口", "").replace("/出口", "").strip() for n in c_names]
+    time.sleep(SLEEP)
+
+    print("3/4 國家 × 貨品細分類（分批）…")
+    cross = {}
+    for f in range(0, CROSS_COUNTRIES, LIMIT_C):
+        for g in range(0, CROSS_GOODS, LIMIT_G):
+            nf, ng = min(LIMIT_C, CROSS_COUNTRIES - f), min(LIMIT_G, CROSS_GOODS - g)
+            print(f"  國家 {f + 1}-{f + nf}、貨品 {g + 1}-{g + ng}")
+            html = get({**common, "funid": "i9203", "fldspc": f"{f},{nf},", "codspc0": f"{g},{ng},"})
+            cross.update(parse_cross(html))
+            time.sleep(SLEEP)
+
+    print("4/4 國家 × 主要貨品大類（分批，給「其他」拆大類用）…")
+    cross2 = {}
+    for f in range(0, CROSS2_COUNTRIES, LIMIT_C):
+        for g in range(0, CROSS2_GOODS, LIMIT_G):
+            nf, ng = min(LIMIT_C, CROSS2_COUNTRIES - f), min(LIMIT_G, CROSS2_GOODS - g)
+            print(f"  國家 {f + 1}-{f + nf}、大類 {g + 1}-{g + ng}")
+            html = get({**common, "funid": "i8201", "fldspc": f"{f},{nf},", "codspc0": f"{g},{ng},"})
+            cross2.update(parse_cross(html))
+            time.sleep(SLEEP)
+
+    months = sorted(set(g_data) & set(c_data))
+    if not months:
+        raise SystemExit("沒有抓到任何月份")
+    xc, xg = [], []
+    for c, g in cross:
+        if c not in xc:
+            xc.append(c)
+        if g not in xg:
+            xg.append(g)
+
+    yc, yg = [], []
+    for c, g in cross2:
+        if c not in yc:
+            yc.append(c)
+        if g not in yg:
+            yg.append(g)
+
+    r1 = lambda v: round(v, 1)
+    now = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
+    data = {
+        "updated": now,
+        "source": "財政部統計處 海關進出口貿易統計（web02.mof.gov.tw/njswww）",
+        "unit": "百萬美元",
+        "months": months,
+        "goods": {"names": g_names, "values": [[r1(v) for v in g_data[m]] for m in months]},
+        # 國別表單位是千美元 → 換成百萬美元
+        "countries": {"names": c_names, "values": [[r1(v / 1000) for v in c_data[m]] for m in months]},
+        "cross": {
+            "countries": [clean(c) for c in xc],
+            "goods": [clean(g) for g in xg],
+            # 千美元 → 百萬美元；values[國家][月份][貨品]
+            "values": [[[r1(cross.get((c, g), {}).get(m, 0) / 1000) for g in xg] for m in months] for c in xc],
+        },
+        # 國家 × 主要貨品大類（單位同上，百萬美元）；給「其他」拆大類用
+        "cross2": {
+            "countries": [clean(c) for c in yc],
+            "goods": [clean(g) for g in yg],
+            "values": [[[r1(cross2.get((c, g), {}).get(m, 0) / 1000) for g in yg] for m in months] for c in yc],
+        },
+    }
+    return data
+
+
+def merge(old, new):
+    """把新抓的月份接到舊資料上（同一個月份以新的為準）。名單對不上就回傳 None。"""
+    for k in ("goods", "countries"):
+        if old[k]["names"] != new[k]["names"]:
+            return None
+    for k in ("cross", "cross2"):
+        if old[k]["countries"] != new[k]["countries"] or old[k]["goods"] != new[k]["goods"]:
+            return None
+    nm = set(new["months"])
+    keep = [i for i, m in enumerate(old["months"]) if m not in nm]
+    months = [old["months"][i] for i in keep] + new["months"]
+    order = sorted(range(len(months)), key=lambda i: months[i])
+    def cat(ov, nv):
+        rows = [ov[i] for i in keep] + nv
+        return [rows[i] for i in order]
+    out = dict(new)
+    out["months"] = [months[i] for i in order]
+    for k in ("goods", "countries"):
+        out[k] = {"names": new[k]["names"], "values": cat(old[k]["values"], new[k]["values"])}
+    for k in ("cross", "cross2"):
+        out[k] = {"countries": new[k]["countries"], "goods": new[k]["goods"],
+                  "values": [cat(o, n) for o, n in zip(old[k]["values"], new[k]["values"])]}
+    return out
+
+
+def main():
+    os.makedirs(OUT_DIR, exist_ok=True)
+    meta = read_json(os.path.join(OUT_DIR, "meta.json"), {})
+    today = dt.date.today()
+    latest = detect_latest()
+    latest_key = f"{latest.year}-{latest.month:02d}"
+    event = os.environ.get("GITHUB_EVENT_NAME", "manual")
+    mid = dt.date(today.year, today.month, 16).isoformat()
+    reasons = []
+    if event in ("workflow_dispatch", "push", "manual") or os.environ.get("FORCE"):
+        reasons.append("手動／程式更新")
+    if latest_key > meta.get("lastMonth", ""):
+        reasons.append(f"財政部出了新月份 {latest_key}")
+    if today.day >= 16 and meta.get("fullAt", "")[:10] < mid:
+        reasons.append("抓修正後的正式數字")
+    if not reasons:
+        print(f"財政部最新 {latest_key}，雲端已經有了（{meta.get('fullAt', '')}），不用重抓")
+        write_health(f"檢查：最新 {latest_key}，不用重抓", False)
+        return
+    print("要重抓：" + "、".join(reasons))
+
+    old = read_json(os.path.join(OUT_DIR, "export_data.json"), None)
+    full = bool(os.environ.get("FULL")) or not old or "cross2" not in old or not old.get("months")
+    if full:
+        start = START
+        print("模式：全部重抓（2016 年起），約 45 分鐘")
+    else:
+        # 只補最近兩年：舊年份不會再變；財政部的年度修正（2 月、9 月）也只動前一年，涵蓋得到
+        start = roc(prev_month(latest, RECENT_MONTHS - 1))
+        print(f"模式：只補最近 {RECENT_MONTHS} 個月（{start} 起），其他月份沿用原本的資料")
+    data = fetch_all(start, roc(latest))
+    if not full:
+        merged = merge(old, data)
+        if merged is None:
+            print("國家或貨品的名單跟原本的不一樣（財政部可能改了分類），改成全部重抓")
+            data = fetch_all(START, roc(latest))
+        else:
+            data = merged
+    months = data["months"]
+    now = data["updated"]
+    xc, xg = data["cross"]["countries"], data["cross"]["goods"]
+    with open(os.path.join(OUT_DIR, "export_data.json"), "w", encoding="utf-8") as fp:
+        json.dump(data, fp, ensure_ascii=False, separators=(",", ":"))
+    with open(os.path.join(OUT_DIR, "meta.json"), "w", encoding="utf-8") as fp:
+        json.dump({"updated": now, "lastMonth": months[-1], "fullAt": now}, fp, ensure_ascii=False)
+    write_health(f"重抓完成：{months[0]}～{months[-1]}（" + "、".join(reasons) + "）", True)
+    print(f"完成：{months[0]} 到 {months[-1]}，{len(xc)} 個國家/地區 × {len(xg)} 項細分類")
+
+if __name__ == "__main__":
+    main()
