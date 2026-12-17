@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>台灣出口：賣什麼、賣去哪 V19</title>
+<title>台灣出口：賣什麼、賣去哪 V21</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
 <style>
 :root{--fg:#1f2328;--muted:#5d6670;--bg:#f6f7f9;--panel:#fff;--line:#e3e6ea;--accent:#0b5cad;--good:#c62828;--bad:#1a7f37;   /* 台灣習慣：紅漲、綠跌 */--hi:#fff6d6;
@@ -93,12 +93,13 @@ h2{font-size:18px;margin:0}
 footer{margin-top:22px;font-size:13px;color:var(--muted)}
 footer p{margin:2px 0}
 @keyframes fl{0%{box-shadow:0 0 0 3px #f5b400}100%{box-shadow:0 0 0 3px transparent}}.flash{animation:fl 1.6s ease-out}
+.toplist{font-size:13px;line-height:1.8;margin-top:6px}.toplist b{color:var(--muted);font-weight:600}.toplist a{color:var(--fg);text-decoration:none;border-bottom:1px dotted var(--muted)}
 </style>
 </head>
 <body>
 <div class="wrap">
   <header>
-    <h1>台灣出口：賣什麼、賣去哪<span class="ver">V19</span></h1>
+    <h1>台灣出口：賣什麼、賣去哪<span class="ver">V21</span></h1>
     <p class="lede" id="lede">資料載入中…</p>
     <p class="note" id="dataNote"></p>
     <div class="btns"><button class="btn" id="reload">↻ 重新讀取雲端</button><span id="kick"></span></div>
@@ -504,6 +505,53 @@ function drawAlerts(){
   const ups=res.filter(a=>a.r>0).sort((x,y)=>y.score-x.score), dns=res.filter(a=>a.r<0).sort((x,y)=>y.score-x.score);
   fill($('alUp'),ups,true); fill($('alDn'),dns,false);
 }
+// 某段期間的前幾名國家、貨品（占比）
+function topN(ids, n){
+  const total = sumIdx(D.goods.values, ids, 0) || 1;
+  const gl = D._xc['全球'];
+  const g = D.cross.goods.map((nm,gi)=>({name:nm, v:crossSum(gl, ids, gi)})).filter(d=>d.name!=='總計' && !CHILD[d.name] && d.v>0).sort((a,b)=>b.v-a.v).slice(0,n);
+  const c = D._cmap.filter(x=>x.type==='ctry' && !/其他/.test(x.name)).map(x=>({name:x.name, v:sumIdx(D.countries.values, ids, x.i)})).sort((a,b)=>b.v-a.v).slice(0,n);
+  return {c: c.map(d=>({...d, s:d.v/total})), g: g.map(d=>({...d, s:d.v/total}))};
+}
+const TOPSHORT={'自動資料處理機及其附屬單元':'電腦伺服器','電腦之零附件':'電腦零件','電子零組件(不含積體電路)':'電子零件','液晶製平面顯示模組(無驅動器或控制電路)':'面板模組','手機及網通產品之零件':'手機網通零件','機動車輛之零附件':'汽車零件','交換器及路由器':'交換路由器','晶圓(化學品)':'晶圓','生產半導體等機械':'半導體設備','原電池、原電池組及蓄電池':'電池','摩托車、自行車之零附件':'機車單車零件','鐵或非合金鋼及其製品':'鋼鐵製品','鋼鐵製螺釘、螺栓及類似製品':'螺絲螺帽','丙烯腈-丁二烯-苯乙烯(ABS)共聚合物':'ABS塑膠','工業機器人(不含第8428節之工業用機器人)':'工業機器人','活、生鮮或冷藏、冷凍魚':'魚'};
+// 手機：只列選到的那個月／年，用一般文字排在圖下面
+function topsList(box, ids, lab){
+  const t=topN(ids,3), d=el('div','toplist');
+  [['前三國家','c'],['前三貨品','g']].forEach(([nm,k])=>{
+    const row=el('div','tlrow'); row.append(el('b',null,lab+nm+'：'));
+    t[k].forEach((r,i)=>{ const a=el('a',null,(i+1)+'. '+r.name+' '+d3.format('.0f')(r.s*100)+'%'); a.href='javascript:void 0';
+      a.onclick=()=>{ if(k==='c'){ openCountry(r.name); $('side').scrollIntoView({behavior:'smooth',block:'start'}); flash($('side')); } else openGood(r.name); };
+      row.append(a); if(i<t[k].length-1) row.append('、'); });
+    d.append(row); });
+  box.append(d);
+}
+function drawTops(svg, grp, x, y0, keyIds, narrow, step){
+  const N=3, lh=16, maxCh=Math.max(3, Math.floor(Math.min(step,170)/11.5)-4);
+  const cut=t=> t.length>maxCh ? t.slice(0,maxCh-1)+'…' : t;
+  [['前三國家','c'],['前三貨品','g']].forEach(([name,k],bi)=>{
+    const top=y0+bi*(lh*N+14);
+    svg.append('text').attr('x',4).attr('y',top+lh-3).style('font-size','11px').style('fill','var(--muted)').text(narrow?name.slice(2):name);
+    svg.append('line').attr('x1',4).attr('x2',svg.attr('width')-8).attr('y1',top-6).attr('y2',top-6).style('stroke','var(--line)').style('stroke-dasharray','2 3');
+    grp.each(function(d){
+      const ids=keyIds(d); if(!ids || !ids.length) return;
+      const t=topN(ids,N)[k], g=d3.select(this);
+      const bw=x.bandwidth(), sw=Math.min(x.step()-12,160), x0=(bw-sw)/2, x1=x0+sw, mc=Math.max(2,Math.floor((sw-10-24)/11)), cut2=t=>t.length>mc?t.slice(0,mc-1)+'…':t;
+      t.forEach((r,i)=>{
+        const yy=top+lh*(i+1)-3;
+        const row=g.append('g').attr('class','topi').style('cursor','pointer');
+        row.append('rect').attr('x',x0-4).attr('y',yy-lh+3).attr('width',x1-x0+8).attr('height',lh).attr('rx',3).style('fill','transparent');
+        row.append('text').attr('x',x0).attr('y',yy).style('font-size','11px').style('fill','var(--muted)').text(i+1);
+        row.append('text').attr('x',x0+10).attr('y',yy).style('font-size','11px').style('fill','var(--fg)').style('font-weight',i===0?600:400).text(cut2(TOPSHORT[r.name]||r.name));
+        row.append('text').attr('x',x1).attr('y',yy).attr('text-anchor','end').style('font-size','10px').style('fill','var(--muted)').style('font-variant-numeric','tabular-nums').text(d3.format('.0f')(r.s*100)+'%');
+        row.append('title').text(r.name+'：占 '+d3.format('.1f')(r.s*100)+'%（點我看細節）');
+        row.on('pointerenter',function(){ d3.select(this).select('rect').style('fill','var(--hi)'); }).on('pointerleave',function(){ d3.select(this).select('rect').style('fill','transparent'); });
+        row.on('click',ev=>{ ev.stopPropagation(); if(period!==d.key){ period=d.key; fillPeriods(); render(); }
+          if(k==='c'){ openCountry(r.name); $('side').scrollIntoView({behavior:'smooth',block:'start'}); flash($('side')); } else openGood(r.name); });
+      });
+    });
+  });
+  return y0 + 2*(lh*N+14);
+}
 function drawCompare(){
   const box=$('cmpChart'); box.replaceChildren();
   const yearMode = period.length===4;
@@ -515,7 +563,7 @@ function drawCompare(){
   if(yearMode){ drawYears(box,W,narrow,sign,col,tip,tot); return; }
   const Y=period.slice(0,4), LY=String(+Y-1), selM=+period.slice(5);
   $('cmpTitle').textContent=Y+' 年每月出口：今年 vs 去年';
-  $('cmpSub').textContent='每個月兩根柱子：藍色是 '+Y+' 年、灰色是 '+LY+' 年（億美元）。黃底是你選的月份。下面兩排寫「比去年同月」和「比上個月」多或少幾 %，紅色變多、綠色變少。點柱子可以切換到那個月。';
+  $('cmpSub').textContent='每個月兩根柱子：藍色是 '+Y+' 年、灰色是 '+LY+' 年（億美元）。黃底是你選的月份。下面兩排寫「比去年同月」和「比上個月」多或少幾 %，紅色變多、綠色變少。點柱子可以切換到那個月。最下面是每個月賣最多的前三個國家、前三樣貨品（占當月出口幾 %），點名字看細節。';
   let months=d3.range(1,13);
   if(narrow){ const s=Math.min(Math.max(1,selM-4),7); months=d3.range(s,s+6); }
   const key=(y,m)=>y+'-'+String(m).padStart(2,'0');
@@ -525,7 +573,7 @@ function drawCompare(){
     const pm = m===1 ? get(LY,12) : get(Y,m-1);
     return {m, key:key(Y,m), cur, prev, yoy: cur!=null&&prev ? cur/prev-1 : null, mom: cur!=null&&pm ? cur/pm-1 : null};
   });
-  const L=narrow?44:72, H=300, mt=26, axisY=200;
+  const L=narrow?44:72, H=300+(narrow?0:130), mt=26, axisY=200;
   const x=d3.scaleBand().domain(months).range([L, W-8]).padding(0.18);
   const xi=d3.scaleBand().domain(['prev','cur']).range([0,x.bandwidth()]).padding(0.08);
   const ymax=d3.max(series,d=>Math.max(d.cur||0,d.prev||0))||1;
@@ -555,6 +603,7 @@ function drawCompare(){
     grp.append('text').attr('x',x.bandwidth()/2).attr('y',yy).attr('text-anchor','middle').style('font-size',narrow?'10px':'11px').style('font-weight',600)
       .style('fill',d=>col(d[k])).text(d=>d.cur==null?'':sign(d[k]));
   });
+  if(narrow) topsList(box, idx(period), selM+' 月'); else drawTops(svg, grp, x, axisY+76, d=> d.cur==null?null:[M.indexOf(d.key)], narrow, x.step());
 }
 
 function drawYears(box,W,narrow,sign,col,tip,tot){
@@ -567,9 +616,9 @@ function drawYears(box,W,narrow,sign,col,tip,tot){
     const pv=d3.sum(pm,m=>tot(M.indexOf(m)));
     return {key:yv, lab:yv+(ms.length<12?'（1–'+ms.length+'月）':''), v, yoy: pm.length===ms.length&&pv>0 ? v/pv-1 : null};
   });
-  $('cmpSub').textContent='每根柱子是一年的出口金額（億美元），下面寫「比前一年」多或少幾 %（今年只有 1–'+(+M[M.length-1].slice(5))+' 月，就跟去年同樣月份比）。黃底是你選的年份，點柱子可以切換。';
-  const H=270, axisY=210, mt=22;
-  const x=d3.scaleBand().domain(series.map(d=>d.key)).range([8,W-8]).padding(0.22);
+  $('cmpSub').textContent='每根柱子是一年的出口金額（億美元），下面寫「比前一年」多或少幾 %（今年只有 1–'+(+M[M.length-1].slice(5))+' 月，就跟去年同樣月份比）。黃底是你選的年份，點柱子可以切換。最下面是每年賣最多的前三個國家、前三樣貨品（占那年出口幾 %），點名字看細節。';
+  const H=270+(narrow?0:130), axisY=210, mt=22;
+  const x=d3.scaleBand().domain(series.map(d=>d.key)).range([narrow?8:64,W-8]).padding(0.22);
   const y=d3.scaleLinear().domain([0,d3.max(series,d=>d.v)*1.12]).range([axisY,mt]);
   const svg=d3.select(box).append('svg').attr('width',W).attr('height',H).attr('role','img').attr('aria-label','每年出口金額與比前一年變化長條圖');
   if(series.some(d=>d.key===period)) svg.append('rect').attr('x',x(period)-x.step()*x.paddingInner()/2).attr('y',4).attr('width',x.step()).attr('height',H-8).attr('rx',8).style('fill','#ffe9a8').style('opacity',0.7);
@@ -580,6 +629,7 @@ function drawYears(box,W,narrow,sign,col,tip,tot){
   g.append('text').attr('x',x.bandwidth()/2).attr('y',d=>y(d.v)-5).attr('text-anchor','middle').style('font-size',narrow?'9px':'11px').style('font-weight',d=>d.key===period?700:500).text(d=>d3.format(',.0f')(d.v/100));
   g.append('text').attr('x',x.bandwidth()/2).attr('y',axisY+16).attr('text-anchor','middle').style('font-size',narrow?'10px':'11px').style('font-weight',d=>d.key===period?700:400).style('fill','var(--muted)').text(d=>narrow?d.key.slice(2):d.lab);
   g.append('text').attr('x',x.bandwidth()/2).attr('y',axisY+38).attr('text-anchor','middle').style('font-size',narrow?'9px':'11px').style('font-weight',600).style('fill',d=>col(d.yoy)).text(d=>sign(d.yoy));
+  if(narrow) topsList(box, idx(period), period+' 年'); else drawTops(svg, g, x, axisY+66, d=> M.map((m,i)=>[m,i]).filter(([m])=>m.startsWith(d.key)).map(z=>z[1]), narrow, x.step());
 }
 
 function tipFor(box){
