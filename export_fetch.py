@@ -37,6 +37,7 @@ CROSS2_COUNTRIES = 75    # i8201 統計項（國家/地區）數量
 CROSS2_GOODS = 42        # i8201 複分類（主要貨品大類＋細項）數量
 LIMIT_C, LIMIT_G = 8, 20 # 網站每次查詢上限：8 個國家 × 20 項貨品
 SLEEP = 3                # 每次查詢之間休息幾秒，別給網站太大負擔
+RECENT_MONTHS = 24       # 平常只重抓最近幾個月（第一次或名單變了才全部重抓）
 
 S = requests.Session()
 S.headers["User-Agent"] = "Mozilla/5.0 (export dashboard updater)"
@@ -208,29 +209,8 @@ def write_health(note, full):
         json.dump(h, fp, ensure_ascii=False, indent=1)
 
 
-def main():
-    os.makedirs(OUT_DIR, exist_ok=True)
-    meta = read_json(os.path.join(OUT_DIR, "meta.json"), {})
-    today = dt.date.today()
-    latest = detect_latest()
-    latest_key = f"{latest.year}-{latest.month:02d}"
-    event = os.environ.get("GITHUB_EVENT_NAME", "manual")
-    mid = dt.date(today.year, today.month, 16).isoformat()
-    reasons = []
-    if event in ("workflow_dispatch", "push", "manual") or os.environ.get("FORCE"):
-        reasons.append("手動／程式更新")
-    if latest_key > meta.get("lastMonth", ""):
-        reasons.append(f"財政部出了新月份 {latest_key}")
-    if today.day >= 16 and meta.get("fullAt", "")[:10] < mid:
-        reasons.append("抓修正後的正式數字")
-    if not reasons:
-        print(f"財政部最新 {latest_key}，雲端已經有了（{meta.get('fullAt', '')}），不用重抓")
-        write_health(f"檢查：最新 {latest_key}，不用重抓", False)
-        return
-    print("要重抓：" + "、".join(reasons))
-
-    end = roc(latest)
-    common = dict(sys="220", ym=START, ymt=end, kind="21", type="1", cycle="1",
+def fetch_all(start, end):
+    common = dict(sys="220", ym=start, ymt=end, kind="21", type="1", cycle="1",
                   outmode="0", compmode="00", outkind="1", utf="1")
 
     print("1/4 主要貨品別出口…")
@@ -302,6 +282,75 @@ def main():
             "values": [[[r1(cross2.get((c, g), {}).get(m, 0) / 1000) for g in yg] for m in months] for c in yc],
         },
     }
+    return data
+
+
+def merge(old, new):
+    """把新抓的月份接到舊資料上（同一個月份以新的為準）。名單對不上就回傳 None。"""
+    for k in ("goods", "countries"):
+        if old[k]["names"] != new[k]["names"]:
+            return None
+    for k in ("cross", "cross2"):
+        if old[k]["countries"] != new[k]["countries"] or old[k]["goods"] != new[k]["goods"]:
+            return None
+    nm = set(new["months"])
+    keep = [i for i, m in enumerate(old["months"]) if m not in nm]
+    months = [old["months"][i] for i in keep] + new["months"]
+    order = sorted(range(len(months)), key=lambda i: months[i])
+    def cat(ov, nv):
+        rows = [ov[i] for i in keep] + nv
+        return [rows[i] for i in order]
+    out = dict(new)
+    out["months"] = [months[i] for i in order]
+    for k in ("goods", "countries"):
+        out[k] = {"names": new[k]["names"], "values": cat(old[k]["values"], new[k]["values"])}
+    for k in ("cross", "cross2"):
+        out[k] = {"countries": new[k]["countries"], "goods": new[k]["goods"],
+                  "values": [cat(o, n) for o, n in zip(old[k]["values"], new[k]["values"])]}
+    return out
+
+
+def main():
+    os.makedirs(OUT_DIR, exist_ok=True)
+    meta = read_json(os.path.join(OUT_DIR, "meta.json"), {})
+    today = dt.date.today()
+    latest = detect_latest()
+    latest_key = f"{latest.year}-{latest.month:02d}"
+    event = os.environ.get("GITHUB_EVENT_NAME", "manual")
+    mid = dt.date(today.year, today.month, 16).isoformat()
+    reasons = []
+    if event in ("workflow_dispatch", "push", "manual") or os.environ.get("FORCE"):
+        reasons.append("手動／程式更新")
+    if latest_key > meta.get("lastMonth", ""):
+        reasons.append(f"財政部出了新月份 {latest_key}")
+    if today.day >= 16 and meta.get("fullAt", "")[:10] < mid:
+        reasons.append("抓修正後的正式數字")
+    if not reasons:
+        print(f"財政部最新 {latest_key}，雲端已經有了（{meta.get('fullAt', '')}），不用重抓")
+        write_health(f"檢查：最新 {latest_key}，不用重抓", False)
+        return
+    print("要重抓：" + "、".join(reasons))
+
+    old = read_json(os.path.join(OUT_DIR, "export_data.json"), None)
+    full = bool(os.environ.get("FULL")) or not old or "cross2" not in old or not old.get("months")
+    if full:
+        start = START
+        print("模式：全部重抓（2016 年起），約 45 分鐘")
+    else:
+        # 只補最近兩年：舊年份不會再變；財政部的年度修正（2 月、9 月）也只動前一年，涵蓋得到
+        start = roc(prev_month(latest, RECENT_MONTHS - 1))
+        print(f"模式：只補最近 {RECENT_MONTHS} 個月（{start} 起），其他月份沿用原本的資料")
+    data = fetch_all(start, roc(latest))
+    if not full:
+        merged = merge(old, data)
+        if merged is None:
+            print("國家或貨品的名單跟原本的不一樣（財政部可能改了分類），改成全部重抓")
+            data = fetch_all(START, roc(latest))
+        else:
+            data = merged
+    months = data["months"]
+    now = data["updated"]
+    xc, xg = data["cross"]["countries"], data["cross"]["goods"]
     with open(os.path.join(OUT_DIR, "export_data.json"), "w", encoding="utf-8") as fp:
         json.dump(data, fp, ensure_ascii=False, separators=(",", ":"))
     with open(os.path.join(OUT_DIR, "meta.json"), "w", encoding="utf-8") as fp:
