@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>台灣出口：賣什麼、賣去哪 V18</title>
+<title>台灣出口：賣什麼、賣去哪 V19</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
 <style>
 :root{--fg:#1f2328;--muted:#5d6670;--bg:#f6f7f9;--panel:#fff;--line:#e3e6ea;--accent:#0b5cad;--good:#c62828;--bad:#1a7f37;   /* 台灣習慣：紅漲、綠跌 */--hi:#fff6d6;
@@ -92,12 +92,13 @@ h2{font-size:18px;margin:0}
 .btn:hover{background:var(--hi)}
 footer{margin-top:22px;font-size:13px;color:var(--muted)}
 footer p{margin:2px 0}
+@keyframes fl{0%{box-shadow:0 0 0 3px #f5b400}100%{box-shadow:0 0 0 3px transparent}}.flash{animation:fl 1.6s ease-out}
 </style>
 </head>
 <body>
 <div class="wrap">
   <header>
-    <h1>台灣出口：賣什麼、賣去哪<span class="ver">V18</span></h1>
+    <h1>台灣出口：賣什麼、賣去哪<span class="ver">V19</span></h1>
     <p class="lede" id="lede">資料載入中…</p>
     <p class="note" id="dataNote"></p>
     <div class="btns"><button class="btn" id="reload">↻ 重新讀取雲端</button><span id="kick"></span></div>
@@ -434,7 +435,7 @@ function alertSeries(){
   // 每項貨品（全台灣）
   D.cross.goods.forEach((g,gi)=>{ if(g==='總計'||gl==null) return; out.push({kind:'貨品', a:g, who:g, get:i=>D.cross.values[gl][i][gi], click:()=>openGood(g)}); });
   // 每個國家（總額）
-  D._cmap.filter(c=>c.type==='ctry' && !/其他/.test(c.name)).forEach(c=>out.push({kind:'國家', a:c.name, who:c.name, get:i=>D.countries.values[i][c.i], click:()=>openCountry(c.name)}));
+  D._cmap.filter(c=>c.type==='ctry' && !/其他/.test(c.name)).forEach(c=>out.push({kind:'國家', a:c.name, who:c.name, get:i=>D.countries.values[i][c.i], click:()=>{ openCountry(c.name); $('side').scrollIntoView({behavior:'smooth',block:'start'}); flash($('side')); }}));
   // 每個國家 × 每項貨品
   D.cross.countries.forEach((c,ci)=>{ if(AGG.has(c)) return;
     D.cross.goods.forEach((g,gi)=>{ if(g==='總計') return; out.push({kind:'國家×貨品', a:c, b:g, who:c+' × '+g, get:i=>D.cross.values[ci][i][gi], click:()=>{ openCountry(c); openGood(g); }}); }); });
@@ -679,6 +680,7 @@ function header(side, title, total, prev){
   side.append(p);
 }
 
+function flash(e){ e.classList.remove('flash'); void e.offsetWidth; e.classList.add('flash'); }
 function openCountry(name){
   sel = {kind:'ctry', name};
   const side=$('side'); const ids=idx(period), pids=prevIdx(period);
