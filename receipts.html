@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0f7a5a">
-<title>報銷收據台 V8</title>
+<title>報銷收據台 V9</title>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
@@ -91,7 +91,7 @@ header .sp{flex-shrink:1;min-width:0}
 </head>
 <body>
 <header>
-  <h1>報銷收據台</h1><span class="ver">V8</span><span class="conn" id="conn">連線中…</span>
+  <h1>報銷收據台</h1><span class="ver">V9</span><span class="conn" id="conn">連線中…</span>
   <span class="sp"></span>
   <button class="hb" id="btnReload" title="重新整理">↻</button>
 </header>
@@ -145,7 +145,7 @@ header .sp{flex-shrink:1;min-width:0}
 
 <script>
 /* ===================== 設定 ===================== */
-const VERSION='V8';
+const VERSION='V9';
 document.title='報銷收據台 '+VERSION; document.querySelector('.ver').textContent=VERSION;
 // ▼▼▼ 管理員只要設定這一次：把 showmanager 的 firebaseConfig 貼在這裡，大家打開就直接能用 ▼▼▼
 const FIREBASE_CONFIG={
@@ -287,12 +287,17 @@ $('#btnAlb').onclick=openAlb;
 $('#albBack').onclick=()=>{$('#alb').classList.remove('on');F.sel.clear();renderSel()};
 function list(){
   const a=Object.entries(F.meta).map(([id,m])=>({id,...m}));
-  return F.cur===TRASH ? a.filter(x=>x.del).sort((x,y)=>y.del-x.del) : a.filter(x=>!x.del&&fOf(x)===F.cur).sort((x,y)=>y.at-x.at);
+  if(F.cur===TRASH) return a.filter(x=>x.del).sort((x,y)=>y.del-x.del);
+  // 同名的排在一起：每組依「組內最新一張」由新到舊排，組內依拍照時間 _01、_02… 順序
+  const b=a.filter(x=>!x.del&&fOf(x)===F.cur),g=x=>nameKey(x)||'\u0000'+x.id,top={};
+  b.forEach(x=>{const k=g(x);top[k]=Math.max(top[k]||0,x.at)});
+  return b.sort((x,y)=>{const kx=g(x),ky=g(y);return kx===ky?x.at-y.at:(top[ky]-top[kx])||(kx<ky?-1:1)});
 }
+const nameKey=x=>(x.name||'').replace(/[\\/:*?"<>|]+/g,'_').trim();
 // 顯示名＝照片名稱；同一個資料夾裡名字一樣的，依拍照時間加 _01、_02…（下載檔名也用這個）
 function dispNames(){
   const a=list().slice().sort((x,y)=>x.at-y.at),cnt={},seen={},out=new Map();
-  const key=x=>(x.name||'').replace(/[\\/:*?"<>|]+/g,'_').trim();
+  const key=nameKey;
   a.forEach(x=>{const k=key(x);if(k)cnt[k]=(cnt[k]||0)+1});
   a.forEach(x=>{const k=key(x);
     if(!k){const d=new Date(x.at);out.set(x.id,`${ymd(x.at)}_${p2(d.getHours())}${p2(d.getMinutes())}${p2(d.getSeconds())}`);return}
