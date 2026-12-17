@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>台灣出口：賣什麼、賣去哪 V16</title>
+<title>台灣出口：賣什麼、賣去哪 V17</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
 <style>
-:root{--fg:#1f2328;--muted:#5d6670;--bg:#f6f7f9;--panel:#fff;--line:#e3e6ea;--accent:#0b5cad;--good:#1a7f37;--bad:#c62828;--hi:#fff6d6;
+:root{--fg:#1f2328;--muted:#5d6670;--bg:#f6f7f9;--panel:#fff;--line:#e3e6ea;--accent:#0b5cad;--good:#c62828;--bad:#1a7f37;   /* 台灣習慣：紅漲、綠跌 */--hi:#fff6d6;
   --c0:#2f6fb5;--c1:#e07b39;--c2:#3a9e74;--c3:#c94f6d;--c4:#7a5cc2;--c5:#c9a227;--c6:#4aa3c9;--c7:#8c6d55;--muted-fill:#b8bec6}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--fg);font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;font-size:15px;line-height:1.6}
@@ -97,7 +97,7 @@ footer p{margin:2px 0}
 <body>
 <div class="wrap">
   <header>
-    <h1>台灣出口：賣什麼、賣去哪<span class="ver">V16</span></h1>
+    <h1>台灣出口：賣什麼、賣去哪<span class="ver">V17</span></h1>
     <p class="lede" id="lede">資料載入中…</p>
     <p class="note" id="dataNote"></p>
     <div class="btns"><button class="btn" id="reload">↻ 重新讀取雲端</button><span id="kick"></span></div>
@@ -112,7 +112,7 @@ footer p{margin:2px 0}
 
   <section class="card" id="compare">
     <h2 id="cmpTitle">出口金額：跟去年、跟上個月比</h2>
-    <p class="sub" id="cmpSub">每根柱子是一個月的出口金額，下面兩排寫的是「比去年同月」和「比上個月」多或少幾 %。綠色是變多、紅色是變少。點柱子可以切換到那個月。</p>
+    <p class="sub" id="cmpSub">每根柱子是一個月的出口金額，下面兩排寫的是「比去年同月」和「比上個月」多或少幾 %。紅色是變多、綠色是變少。點柱子可以切換到那個月。</p>
     <div class="cmp" id="cmpChart"></div>
   </section>
 
@@ -514,7 +514,7 @@ function drawCompare(){
   if(yearMode){ drawYears(box,W,narrow,sign,col,tip,tot); return; }
   const Y=period.slice(0,4), LY=String(+Y-1), selM=+period.slice(5);
   $('cmpTitle').textContent=Y+' 年每月出口：今年 vs 去年';
-  $('cmpSub').textContent='每個月兩根柱子：藍色是 '+Y+' 年、灰色是 '+LY+' 年（億美元）。黃底是你選的月份。下面兩排寫「比去年同月」和「比上個月」多或少幾 %，綠色變多、紅色變少。點柱子可以切換到那個月。';
+  $('cmpSub').textContent='每個月兩根柱子：藍色是 '+Y+' 年、灰色是 '+LY+' 年（億美元）。黃底是你選的月份。下面兩排寫「比去年同月」和「比上個月」多或少幾 %，紅色變多、綠色變少。點柱子可以切換到那個月。';
   let months=d3.range(1,13);
   if(narrow){ const s=Math.min(Math.max(1,selM-4),7); months=d3.range(s,s+6); }
   const key=(y,m)=>y+'-'+String(m).padStart(2,'0');
