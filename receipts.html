@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0f7a5a">
-<title>報銷收據台 V6</title>
+<title>報銷收據台 V8</title>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
@@ -61,8 +61,13 @@ header .sp{flex-shrink:1;min-width:0}
 .fds button span{opacity:.7;margin-left:4px;font-size:12px}
 .gwrap{flex:1;overflow:auto;padding:10px 10px 90px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(105px,1fr));gap:8px}
-.ph{position:relative;aspect-ratio:1;background:#e5e7eb;border-radius:8px;overflow:hidden;border:3px solid transparent}
-.ph img{width:100%;height:100%;object-fit:contain;transition:transform .2s}
+.ph{background:#fff;border-radius:8px;overflow:hidden;border:3px solid transparent;box-shadow:0 0 0 1px var(--line)}
+.pi{position:relative;aspect-ratio:1;background:#e5e7eb}
+.pi img{width:100%;height:100%;object-fit:contain;transition:transform .2s}
+.nm{display:flex;align-items:center;gap:4px;padding:6px 7px;font-size:13px;font-weight:700;cursor:pointer;border-bottom:1px solid var(--line)}
+.nm span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nm.no span{color:#94a3b8;font-weight:400}
+.nm i{font-style:normal;color:var(--mut);font-size:13px}
 .ph.sel{border-color:var(--y)}
 .ph .ck{position:absolute;top:5px;left:5px;width:22px;height:22px;border-radius:50%;background:rgba(255,255,255,.85);border:2px solid #94a3b8;font-size:13px;line-height:18px;text-align:center;font-weight:700}
 .ph.sel .ck{background:var(--y);border-color:var(--y)}
@@ -86,7 +91,7 @@ header .sp{flex-shrink:1;min-width:0}
 </head>
 <body>
 <header>
-  <h1>報銷收據台</h1><span class="ver">V6</span><span class="conn" id="conn">連線中…</span>
+  <h1>報銷收據台</h1><span class="ver">V8</span><span class="conn" id="conn">連線中…</span>
   <span class="sp"></span>
   <button class="hb" id="btnReload" title="重新整理">↻</button>
 </header>
@@ -140,7 +145,7 @@ header .sp{flex-shrink:1;min-width:0}
 
 <script>
 /* ===================== 設定 ===================== */
-const VERSION='V6';
+const VERSION='V8';
 document.title='報銷收據台 '+VERSION; document.querySelector('.ver').textContent=VERSION;
 // ▼▼▼ 管理員只要設定這一次：把 showmanager 的 firebaseConfig 貼在這裡，大家打開就直接能用 ▼▼▼
 const FIREBASE_CONFIG={
@@ -284,6 +289,17 @@ function list(){
   const a=Object.entries(F.meta).map(([id,m])=>({id,...m}));
   return F.cur===TRASH ? a.filter(x=>x.del).sort((x,y)=>y.del-x.del) : a.filter(x=>!x.del&&fOf(x)===F.cur).sort((x,y)=>y.at-x.at);
 }
+// 顯示名＝照片名稱；同一個資料夾裡名字一樣的，依拍照時間加 _01、_02…（下載檔名也用這個）
+function dispNames(){
+  const a=list().slice().sort((x,y)=>x.at-y.at),cnt={},seen={},out=new Map();
+  const key=x=>(x.name||'').replace(/[\\/:*?"<>|]+/g,'_').trim();
+  a.forEach(x=>{const k=key(x);if(k)cnt[k]=(cnt[k]||0)+1});
+  a.forEach(x=>{const k=key(x);
+    if(!k){const d=new Date(x.at);out.set(x.id,`${ymd(x.at)}_${p2(d.getHours())}${p2(d.getMinutes())}${p2(d.getSeconds())}`);return}
+    if(cnt[k]<2){out.set(x.id,k);return}
+    seen[k]=(seen[k]||0)+1;out.set(x.id,`${k}_${p2(seen[k])}`)});
+  return out;
+}
 const fOf=x=>(x.f&&F.folders[x.f])?x.f:'';   // 資料夾被刪掉的照片回到「未整理」
 const daysLeft=x=>Math.max(0,Math.ceil((x.del+TRASH_DAYS*DAY-Date.now())/DAY));
 function renderAlb(){
@@ -294,12 +310,13 @@ function renderAlb(){
   $('#fds').innerHTML=ids.map(id=>`<button data-fd="${id}" class="${id===F.cur?'on':''}">${id?'📁 ':''}${esc(fdName(id))}<span>${live.filter(m=>fOf(m)===id).length}</span></button>`).join('')
     +`<button data-fd="${TRASH}" class="tr ${tr?'on':''}">🗑 垃圾桶<span>${all.length-live.length}</span></button>`;
   $('#albUp').style.display=tr?'none':'';
-  const l=list();
+  const l=list(),dn=dispNames();
   const note=tr?`<div class="trnote">刪掉的照片會在這裡放 ${TRASH_DAYS} 天，可以「↩ 還原」回原本的資料夾；超過 ${TRASH_DAYS} 天沒還原就會整個刪掉，救不回來。<br>放在垃圾桶期間照片還是佔容量；要馬上清掉請用「強制刪除」（要密碼）。</div>`:'';
   $('#grid').innerHTML=note+(l.length?l.map(x=>`<div class="ph ${F.sel.has(x.id)?'sel':''}" data-id="${x.id}">
-     <img src="${x.th}" style="transform:rotate(${x.rot||0}deg)" loading="lazy" alt=""><span class="ck">${F.sel.has(x.id)?'✓':''}</span>
+     <div class="nm ${x.name?'':'no'}" data-nm="${x.id}"><span>${x.name?esc(dn.get(x.id)):'未命名'}</span><i>✎</i></div>
+     <div class="pi"><img src="${x.th}" style="transform:rotate(${x.rot||0}deg)" loading="lazy" alt=""><span class="ck">${F.sel.has(x.id)?'✓':''}</span>
      ${tr?`<span class="left">剩 ${daysLeft(x)} 天</span>`:''}
-     <span class="mt">${md(x.at)}</span><button class="zm" data-z="${x.id}">放大</button></div>`).join('')
+     <span class="mt">${md(x.at)}</span><button class="zm" data-z="${x.id}">放大</button></div></div>`).join('')
     :`<div class="empty">${tr?'垃圾桶是空的。':F.cur?'這個資料夾是空的。<br>到「未整理」選照片 →「移到…」放進來。':'沒有未整理的照片。'}</div>`);
   renderSel();
 }
@@ -310,6 +327,10 @@ function renderSel(){
 }
 $('#fds').onclick=e=>{const b=e.target.closest('[data-fd]');if(!b)return;F.cur=b.dataset.fd;F.sel.clear();renderAlb()};
 $('#grid').onclick=async e=>{
+  const nb=e.target.closest('[data-nm]');
+  if(nb){const id=nb.dataset.nm,old=(F.meta[id]||{}).name||'';
+    const n=prompt('照片名稱（例：機場→飯店 計程車）',old);if(n===null)return;
+    await db.ref(`${DB_PATH}/meta/${id}/name`).set(n.trim()||null);return}
   const z=e.target.dataset.z;
   if(z){busy(true,'載入照片…');const u=await getFull(z);busy(false);if(!u)return;$('#zImg').src=u;$('#zImg').style.transform=`rotate(${F.meta[z].rot||0}deg)`;$('#zoom').classList.add('on');return}
   const p=e.target.closest('.ph');if(!p)return;const id=p.dataset.id;F.sel.has(id)?F.sel.delete(id):F.sel.add(id);renderAlb();
@@ -376,12 +397,12 @@ async function rotated(url,rot){
 function dl(href,name){const a=document.createElement('a');a.href=href;a.download=name;document.body.appendChild(a);a.click();a.remove()}
 function loadZip(){return window.JSZip?Promise.resolve():new Promise((r,j)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';s.onload=r;s.onerror=j;document.head.appendChild(s)})}
 $('#aZip').onclick=async()=>{
-  const ids=list().filter(x=>F.sel.has(x.id)).reverse();
-  const nm=(x,i)=>`${String(i+1).padStart(3,'0')}_${ymd(x.at)}.jpg`.replace(/[\\/:*?"<>|\s]+/g,'_');
+  const ids=list().filter(x=>F.sel.has(x.id)).sort((a,b)=>a.at-b.at);
+  const nm=x=>(dispNames().get(x.id)||'照片')+'.jpg';
   try{
-    if(ids.length===1){busy(true,'下載中…');const u=await rotated(await getFull(ids[0].id),ids[0].rot);busy(false);if(u)dl(u,nm(ids[0],0));return}
+    if(ids.length===1){busy(true,'下載中…');const u=await rotated(await getFull(ids[0].id),ids[0].rot);busy(false);if(u)dl(u,nm(ids[0]));return}
     busy(true,'準備中…');await loadZip();const z=new JSZip();
-    for(let i=0;i<ids.length;i++){busy(true,`打包 ${i+1}/${ids.length}…`);const u=await getFull(ids[i].id);if(u)z.file(nm(ids[i],i),(await rotated(u,ids[i].rot)).split(',')[1],{base64:true})}
+    for(let i=0;i<ids.length;i++){busy(true,`打包 ${i+1}/${ids.length}…`);const u=await getFull(ids[i].id);if(u)z.file(nm(ids[i]),(await rotated(u,ids[i].rot)).split(',')[1],{base64:true})}
     busy(true,'產生 ZIP…');const b=await z.generateAsync({type:'blob'});busy(false);
     const h=URL.createObjectURL(b);dl(h,`收據_${fdName(F.cur).replace(/[^\p{L}\p{N}_-]/gu,'')}_${ymd(Date.now())}.zip`);setTimeout(()=>URL.revokeObjectURL(h),3000);
   }catch(e){busy(false);console.error(e);toast('下載失敗：'+e.message)}
