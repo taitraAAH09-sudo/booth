@@ -1,0 +1,40 @@
+name: 出口儀表板資料
+
+on:
+  schedule:
+    # 每月 7～25 日，每天台灣時間 10:00、16:00、18:00 各檢查一次（財政部約 7–9 日下午 4 點公布、15–18 日修正）
+    # 沒有新資料只花幾秒就結束；有新資料才重抓（約 45 分鐘）
+    - cron: "0 2,8,10 7-25 * *"
+  workflow_dispatch:        # 手動按 Run workflow，或網頁「叫雲端立刻重抓」
+  push:                     # 改了抓資料程式就自動重抓一次
+    paths:
+      - export_fetch.py
+      - .github/workflows/export-data.yml
+
+permissions:
+  contents: write
+
+concurrency:
+  group: export-data
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install requests
+      - run: python -u export_fetch.py
+      - name: 存回 repo
+        if: always()
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add exportdata/ || true
+          git diff --cached --quiet && exit 0
+          git commit -m "出口儀表板資料 $(date -u +%Y-%m-%dT%H:%MZ)"
+          for i in 1 2 3; do git pull --rebase -X theirs && git push && break; sleep 5; done
