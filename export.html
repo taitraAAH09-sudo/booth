@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>台灣出口：賣什麼、賣去哪 V11</title>
+<title>台灣出口：賣什麼、賣去哪 V16</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
 <style>
 :root{--fg:#1f2328;--muted:#5d6670;--bg:#f6f7f9;--panel:#fff;--line:#e3e6ea;--accent:#0b5cad;--good:#1a7f37;--bad:#c62828;--hi:#fff6d6;
@@ -35,9 +35,11 @@ h2{font-size:18px;margin:0}
 .sw{width:10px;height:10px;border-radius:2px}
 .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pc{font-weight:600;font-variant-numeric:tabular-nums}.vl{color:var(--muted);font-variant-numeric:tabular-nums;min-width:5.5em;text-align:right}
-.tree{position:relative;margin-top:12px;min-height:200px}
+.tree{position:relative;margin-top:12px;min-height:200px;overflow-x:auto}
 .tree rect{cursor:pointer}.tree rect:hover{stroke:#000;stroke-width:2}
-.tree text{pointer-events:none}
+.tree .tg text{pointer-events:none}
+.tree g.n text{cursor:pointer}
+.tree g.n:hover .nm{text-decoration:underline}
 .tip{position:absolute;pointer-events:none;background:#fff;border:1px solid var(--line);box-shadow:0 4px 14px rgba(0,0,0,.12);border-radius:6px;padding:6px 10px;font-size:13px;white-space:nowrap;z-index:10}
 .tip .t2{color:var(--muted)}
 .side{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto}
@@ -62,10 +64,27 @@ h2{font-size:18px;margin:0}
 #compare{margin-bottom:18px}
 .cmp{position:relative;min-height:240px}
 .cmp rect.bar{cursor:pointer}
+.nextTag{display:block;margin-top:6px;font-size:13px;color:var(--muted);line-height:1.6}.nextTag b{color:var(--fg)}
 .okTag{display:inline-block;padding:4px 10px;border-radius:5px;background:#e8f5ec;border:1px solid #b7dfc6;color:#1b6b3a;font-size:13px}
 .warnBox{padding:8px 11px;border-radius:6px;background:#fff7e6;border:1px solid #f0d9a8;color:#7a5a12;font-size:13px;line-height:1.7}
 .kickbtn{background:#EEF4FF;border:1px solid #93B4E8;color:#1B4F8A;font-weight:700;font-size:13px;padding:4px 10px;border-radius:7px;cursor:pointer;margin-left:8px}
 .kickst{color:#8A5A00;font-weight:700;margin-left:8px}
+.cos{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px;margin-top:4px}
+.coc{border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:#fff}
+.cot{display:flex;align-items:baseline;gap:6px}.cot b{font-size:15px}.cod{color:var(--muted);font-size:12px}
+.col{margin-left:auto;font-size:12px;color:var(--accent);text-decoration:none}.col:hover{text-decoration:underline}
+.cow{font-size:13px;margin-top:2px}.coe{font-size:12px;color:var(--muted);margin-top:2px}.coe b{color:var(--muted);font-weight:500}
+#alerts{margin-bottom:18px}
+.algrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:18px}
+.alh{font-size:15px;margin:0 0 6px}.alh.up{color:var(--good)}.alh.dn{color:var(--bad)}
+.al{list-style:none;margin:0;padding:0}
+.al li{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:baseline;padding:6px 8px;border-bottom:1px solid var(--line);border-radius:6px;cursor:pointer;font-size:14px}
+.al li:hover{background:var(--hi)}
+.al .tg2{font-size:11px;border-radius:4px;padding:0 5px;background:#eef1f5;color:var(--muted);white-space:nowrap}
+.al .who b{font-weight:600}.al .why{display:block;font-size:12px;color:var(--muted)}
+.al .chg{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.al .empty2{cursor:default;color:var(--muted);display:block}
+.bars li.hl{outline:2px solid var(--c1);background:#fff4e6}
 .big{font-size:24px;font-weight:600;font-variant-numeric:tabular-nums}
 .err{background:#fdecea;color:var(--bad);padding:14px;border-radius:8px}
 .btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
@@ -78,7 +97,7 @@ footer p{margin:2px 0}
 <body>
 <div class="wrap">
   <header>
-    <h1>台灣出口：賣什麼、賣去哪<span class="ver">V11</span></h1>
+    <h1>台灣出口：賣什麼、賣去哪<span class="ver">V16</span></h1>
     <p class="lede" id="lede">資料載入中…</p>
     <p class="note" id="dataNote"></p>
     <div class="btns"><button class="btn" id="reload">↻ 重新讀取雲端</button><span id="kick"></span></div>
@@ -97,6 +116,18 @@ footer p{margin:2px 0}
     <div class="cmp" id="cmpChart"></div>
   </section>
 
+  <section class="card" id="alerts">
+    <h2 id="alTitle">⚠ 異常提醒</h2>
+    <p class="sub" id="alSub"></p>
+    <div class="algrid">
+      <div><h3 class="alh up">▲ 異常往上</h3><ul class="al" id="alUp"></ul></div>
+      <div><h3 class="alh dn">▼ 異常往下</h3><ul class="al" id="alDn"></ul></div>
+    </div>
+    <details class="note" style="margin-top:8px"><summary>怎麼算「異常」？</summary>
+      <p id="alHow"></p>
+    </details>
+  </section>
+
   <div id="error"></div>
 
   <div class="layout">
@@ -110,7 +141,7 @@ footer p{margin:2px 0}
       <div class="cards">
         <section class="card" id="placeCard">
           <h2>賣去哪（國家、地區）</h2>
-          <p class="sub">上面圓餅：各洲占多少（可點）。下面樹狀圖：台灣 → 洲 → 國家，線越粗賣越多；按洲旁邊的 <b>＋／−</b> 展開或收起，<b>點國家名字</b>看賣了什麼過去。</p>
+          <p class="sub">上面圓餅：各地區占多少（可點）。下面樹狀圖：台灣 → 地區 → 國家 → 出口什麼，線越粗賣越多。按地區或國家旁邊的 <b>＋／−</b> 展開或收起；<b>點名字</b>看細節（點貨品看它賣去哪些國家）。</p>
           <div class="pie" id="pieC"></div>
           <div class="tree" id="treeC"></div>
         </section>
@@ -149,7 +180,7 @@ const CHILD = {'手提電腦':'自動資料處理機及其附屬單元','工業�
 const fmt = d3.format(',.1f');
 const yi = v => fmt(v/100);              // 百萬美元 → 億美元
 const pct = (a,b) => b>0 ? fmt(a/b*100)+'%' : '—';
-let D, M, sel = null, selG = null, period = null;
+let D, M, sel = null, selG = null, selO = null, selFrom = null, period = null;
 
 const $ = id => document.getElementById(id);
 const el = (tag, cls, text) => { const e=document.createElement(tag); if(cls) e.className=cls; if(text!=null) e.textContent=text; return e; };
@@ -190,11 +221,19 @@ function expectedMonth(){
 function paintStale(){
   const box=$('stale'); box.replaceChildren();
   const have=M[M.length-1], want=expectedMonth();
-  if(have>=want){ box.append(el('span','okTag','✅ 已經是最新的（財政部目前公布到 '+label(have)+'）')); return; }
+  if(have>=want){ box.append(el('span','okTag','✅ 已經是最新的（財政部目前公布到 '+label(have)+'）'), nextNote(have)); return; }
   const d=el('div','warnBox');
   d.append('⏳ 最新一個月還沒進來：目前顯示到 ', el('b',null,label(have)), '，現在應該可以看到 ', el('b',null,label(want)), '。雲端排程每天會檢查，抓到會自動補上；現在的數字仍可正常參考。');
-  box.append(d);
+  box.append(d, nextNote(have));
   showKickBtn();
+}
+// 下次更新：財政部每月約 7–9 日公布上個月的數字（遇假日順延），約 15–18 日公布修正後的正式數字
+function nextNote(have){
+  let y=+have.slice(0,4), m=+have.slice(5)+1; if(m>12){ m=1; y++; }          // 下一個要公布的月份
+  let ry=y, rm=m+1; if(rm>12){ rm=1; ry++; }                                // 公布的月份
+  const s=el('span','nextTag');
+  s.append('📅 下次更新：', el('b',null, ry+' 年 '+rm+' 月 7–9 日左右'), '，財政部公布 '+m+' 月的數字（遇假日順延）；雲端 '+rm+' 月 7 日起每天檢查三次，公布後一兩天內就會抓進來。'+rm+' 月 15–18 日財政部修正數字，雲端 16 日以後會再抓一次。');
+  return s;
 }
 function showKickBtn(){
   const k=$('kick'); if(kicking) return; k.replaceChildren();
@@ -245,7 +284,7 @@ function init(data){
   D._xg = Object.fromEntries(D.cross.goods.map((n,i)=>[n,i]));
   const last = M[M.length-1];
   $('dataNote').textContent = '資料到 '+label(last)+'（更新時間：'+new Date(D.updated).toLocaleString('zh-TW',{hour12:false})+'）';
-  $('updNote').textContent = '資料自動更新：雲端每月 8～25 日每天檢查兩次，財政部一公布新月份（約 7–9 日）、修正數字（約 15–18 日）就自動抓進來。如果上面的日期看起來不對，先按「重新讀取雲端」；還是不對，按「叫雲端立刻重抓」。';
+  $('updNote').textContent = '資料自動更新：雲端每月 7～25 日每天檢查三次，財政部一公布新月份（約 7–9 日）、修正數字（約 15–18 日）就自動抓進來。如果上面的日期看起來不對，先按「重新讀取雲端」；還是不對，按「叫雲端立刻重抓」。';
   period = last;
   $('reload').onclick = async ()=>{ $('reload').disabled=true; $('reload').textContent='讀取中…'; try{ const nd=await loadData(true); D=null; init(nd); }catch(e){ $('dataNote').textContent='重新讀取失敗：'+e.message; } $('reload').disabled=false; $('reload').textContent='↻ 重新讀取雲端'; };
   paintStale();
@@ -280,6 +319,7 @@ function render(){
   const topG = items[0], topC = ctry[0];
   const chg = prev>0 ? (total/prev-1)*100 : null;
   drawCompare();
+  drawAlerts();
   // 摘要
   const L = $('lede'); L.replaceChildren();
   const b = (t,c)=>{ const x=el('b',c,t); return x; };
@@ -305,66 +345,164 @@ function render(){
   drawPie($('pieC'), conts, total, k => openCountry(k));
   drawBranch($('treeC'), ctry, conts, total);
   if(sel) openCountry(sel.name);
-  if(selG){ const y=window.scrollY; openGood(selG); window.scrollTo(0,y); }
+  if(selG){ const y=window.scrollY; openGood(selG, selFrom); window.scrollTo(0,y); }
+  else if(selO){ const y=window.scrollY; openOther(selO); window.scrollTo(0,y); }
 }
 
 const OPEN = new Set();
 let branchInit = false;
+const OPENC = new Set();   // 展開到貨品的國家
 function drawBranch(box, ctry, conts, total){
   box.replaceChildren();
   if(!total){ box.append(el('div','empty','這個期間沒有資料')); return; }
   if(!branchInit){ conts.slice(0,2).forEach(c=>OPEN.add(c.k)); branchInit=true; }
+  const ids = idx(period);
   const cIdx = new Map(conts.map((c,i)=>[c.k,i]));
   const colorOf = k => { const i=cIdx.get(k); return i<8?COLORS[i]:'var(--muted-fill)'; };
+  // 國家 → 主要貨品（財政部「國家 × 細分類」有這個國家才能展開）
+  const goodsOf = (cname, cont, cv) => {
+    const ci = D._xc[cname]; if(ci==null) return null;
+    const rows = D.cross.goods.map((g,gi)=>({name:g, v:crossSum(ci,ids,gi)})).filter(d=>d.name!=='總計'&&!CHILD[d.name]&&d.v>0).sort((a,b)=>b.v-a.v);
+    const top = rows.slice(0,5).map(d=>({name:d.name, full:d.name, v:d.v, cont, kind:'good'}));
+    const rest = cv - d3.sum(top,d=>d.v);
+    if(rest>0.05) top.push({name:'其他', full:cname+' 的其他貨品', v:rest, cont, kind:'other', of:cname});
+    return top;
+  };
   const kids = conts.map(c=>{
     const list = ctry.filter(x=>x.cont===c.k && x.v>0).sort((a,b)=>b.v-a.v);
     const top = list.slice(0,8), rest = list.slice(8);
-    const ch = top.map(x=>({name:x.name.replace(/其他國家$/,'其他'), full:x.name, v:x.v, cont:c.k, kind:'ctry'}));
+    const ch = top.map(x=>{ const gk = goodsOf(x.name, c.k, x.v);
+      return {name:x.name.replace(/其他國家$/,'其他'), full:x.name, v:x.v, cont:c.k, kind:'ctry', canOpen:!!gk, children: (gk && OPENC.has(x.name)) ? gk : null}; });
     if(rest.length) ch.push({name:'其他 '+rest.length+' 國', v:d3.sum(rest,d=>d.v), cont:c.k, kind:null});
-    return {name:c.k, full:c.k, v:c.v, cont:c.k, kind:'cont', _ch:ch, children: OPEN.has(c.k)?ch:null};
+    return {name:c.k, full:c.k, v:c.v, cont:c.k, kind:'cont', children: OPEN.has(c.k)?ch:null};
   });
   const root = d3.hierarchy({name:'台灣出口', v:total, kind:'root', children:kids}, d=>d.children);
   const rowH = 26;
   d3.tree().nodeSize([rowH, 1])(root);
   let x0=Infinity, x1=-Infinity; root.each(d=>{ x0=Math.min(x0,d.x); x1=Math.max(x1,d.x); });
-  const W = Math.max(300, box.clientWidth), H = x1-x0+rowH*2;
-  const narrow = W < 560;
-  const colX = narrow ? [6, W*0.30, W*0.56] : [10, W*0.24, W*0.52];
-  const svg = d3.select(box).append('svg').attr('width',W).attr('height',H).attr('role','img').attr('aria-label','台灣出口到各洲、各國的樹狀圖');
-  const g = svg.append('g').attr('transform',`translate(0,${rowH - x0})`);
+  const W = Math.max(640, box.clientWidth), narrow = false, headH = 22;   // 手機上整張圖可以左右滑
+  const H = x1-x0+rowH*2+headH;
+  const colX = narrow ? [6, W*0.20, W*0.42, W*0.64] : [10, W*0.18, W*0.40, W*0.66];
+  const svg = d3.select(box).append('svg').attr('width',W).attr('height',H).attr('role','img').attr('aria-label','台灣出口到各地區、各國、各項貨品的樹狀圖');
+  // 欄名
+  ['台灣','地區','國家','出口什麼'].forEach((t,i)=> svg.append('text').attr('x',colX[i]+(i?12:0)).attr('y',14).style('font-size','12px').style('font-weight',700).style('fill','var(--muted)').text(t));
+  const g = svg.append('g').attr('transform',`translate(0,${rowH - x0 + headH})`);
   const w = d => Math.max(1.5, Math.sqrt(d.data.v/total)*22);
+  const col = d => d.data.kind==='cont' ? colorOf(d.data.name) : colorOf(d.data.cont);
   g.selectAll('path').data(root.links()).join('path')
-    .attr('fill','none').attr('stroke',d=>d.target.data.kind==='cont'?colorOf(d.target.data.name):colorOf(d.target.data.cont))
-    .attr('stroke-opacity',0.45).attr('stroke-width',d=>w(d.target))
+    .attr('fill','none').attr('stroke',d=>col(d.target)).attr('stroke-opacity',d=>d.target.depth===3?0.3:0.45).attr('stroke-width',d=>w(d.target))
     .attr('d',d=>{ const sx=colX[d.source.depth], tx=colX[d.target.depth], mx=(sx+tx)/2; return `M${sx},${d.source.x}C${mx},${d.source.x} ${mx},${d.target.x} ${tx},${d.target.x}`; });
   const tip = tipFor(box);
+  const isOpen = d => d.data.kind==='cont' ? OPEN.has(d.data.name) : OPENC.has(d.data.full);
   const node = g.selectAll('g.n').data(root.descendants()).join('g').attr('class','n')
     .attr('transform',d=>`translate(${colX[d.depth]},${d.x})`)
     .style('cursor',d=>d.data.kind && d.data.kind!=='root'?'pointer':'default')
     .on('click',(ev,d)=>{
-      if(d.data.kind==='cont'){ if(ev.target.closest('.tg')){ OPEN.has(d.data.name)?OPEN.delete(d.data.name):OPEN.add(d.data.name); drawBranch(box, ctry, conts, total); } else openCountry(d.data.full); }
-      else if(d.data.kind==='ctry') openCountry(d.data.full);
+      const k=d.data.kind;
+      if(ev.target.closest('.tg')){ const S = k==='cont'?OPEN:OPENC, key = k==='cont'?d.data.name:d.data.full; S.has(key)?S.delete(key):S.add(key); drawBranch(box, ctry, conts, total); return; }
+      if(k==='cont'||k==='ctry') openCountry(d.data.full);
+      else if(k==='good') openGood(d.data.full, d.parent && d.parent.data.full);
+      else if(k==='other') openOther(d.data.of);
     })
-    .on('pointermove',(ev,d)=>tip.show(ev, d.data.full||d.data.name, yi(d.data.v)+' 億美元・占全部 '+pct(d.data.v,total)+(d.data.kind==='ctry'||d.data.kind==='cont'?'（點名字看細節）':'')))
+    .on('pointermove',(ev,d)=>tip.show(ev, d.data.full||d.data.name, yi(d.data.v)+' 億美元・占全部 '+pct(d.data.v,total)+(d.data.kind&&d.data.kind!=='root'?'（點名字看細節）':'')))
     .on('pointerleave',()=>tip.hide());
-  node.append('circle').attr('r',d=>d.depth===0?6:Math.max(3.5, Math.min(9, w(d)/2+2)))
-    .style('fill',d=>d.depth===0?'var(--fg)':colorOf(d.data.kind==='cont'?d.data.name:d.data.cont));
-  // 洲的展開／收合鈕
-  const tg = node.filter(d=>d.data.kind==='cont').append('g').attr('class','tg').attr('transform','translate(-22,0)');
-  tg.append('rect').attr('x',-9).attr('y',-9).attr('width',18).attr('height',18).attr('rx',4).style('fill','#fff').style('stroke','var(--line)');
-  tg.append('text').attr('text-anchor','middle').attr('dy','0.35em').style('font-size','13px').style('font-weight',700).style('fill','var(--muted)')
-    .text(d=>OPEN.has(d.data.name)?'−':'+');
-  const lab = node.append('text').attr('x',d=>d.depth===0?10:12).attr('dy','0.35em').style('font-size',d=>d.depth===2?'12px':'13px')
+  node.append('circle').attr('r',d=>d.depth===0?6:Math.max(3, Math.min(9, w(d)/2+2))).style('fill',d=>d.depth===0?'var(--fg)':col(d)).style('fill-opacity',d=>d.depth===3?0.7:1);
+  // 展開／收合鈕：地區、可展開的國家
+  const tg = node.filter(d=>d.data.kind==='cont' || (d.data.kind==='ctry' && d.data.canOpen)).append('g').attr('class','tg').attr('transform','translate(-20,0)');
+  tg.append('rect').attr('x',-8).attr('y',-8).attr('width',16).attr('height',16).attr('rx',4).style('fill','#fff').style('stroke','var(--line)');
+  tg.append('text').attr('text-anchor','middle').attr('dy','0.35em').style('font-size','12px').style('font-weight',700).style('fill','var(--muted)').text(d=>isOpen(d)?'−':'+');
+  const lab = node.append('text').attr('x',d=>d.depth===0?10:12).attr('dy','0.35em').style('font-size',d=>d.depth>=2?'12px':'13px')
     .style('paint-order','stroke').style('stroke','var(--panel)').style('stroke-width','4px').style('stroke-linejoin','round');
-  lab.append('tspan').style('font-weight',d=>d.depth<2?700:500).text(d=>d.data.name);
-  if(narrow) lab.filter(d=>d.depth===0).remove();
-  lab.filter(d=>d.depth===1).each(function(){ const t=d3.select(this).select('tspan:last-child'); if(t.text()==='undefined') t.text(''); });
-  lab.append('tspan').attr('dx',6).style('fill','var(--muted)').style('font-variant-numeric','tabular-nums')
+  lab.append('tspan').attr('class','nm').style('font-weight',d=>d.depth<2?700:500).text(d=>d.data.name);
+  lab.append('tspan').attr('class','vv').attr('dx',6).style('fill','var(--muted)').style('font-variant-numeric','tabular-nums')
     .text(d=> d.depth===0 ? yi(d.data.v)+' 億' : (narrow ? pct(d.data.v,total) : yi(d.data.v)+' 億・'+pct(d.data.v,total)));
-  // 第二欄文字太長時縮短
-  lab.filter(d=>d.depth===1).each(function(){ const max=colX[2]-colX[1]-40; const t=d3.select(this).select('tspan:last-child'); if(this.getComputedTextLength()>max) t.text(t.text().split('・')[1]); });
+  if(narrow) lab.filter(d=>d.depth===0).remove();
+  // 每欄文字放不下就先拿掉金額、再縮短名稱
+  lab.filter(d=>d.depth>0).each(function(d){
+    const max = (d.depth<3 ? colX[d.depth+1]-colX[d.depth]-48 : W-colX[3]-30);   // 留位置給下一欄的 ＋／− 鈕
+    const vv=d3.select(this).select('.vv'), nm=d3.select(this).select('.nm');
+    if(this.getComputedTextLength()>max && vv.text().includes('・')) vv.text(vv.text().split('・')[1]);
+    if(this.getComputedTextLength()>max) vv.text('');
+    let s=d.data.name; while(this.getComputedTextLength()>max && s.length>2){ s=s.slice(0,-1); nm.text(s+'…'); }
+  });
 }
 
+// ---------- 異常提醒：每個「國家 × 貨品」、每項貨品、每個國家都算一遍 ----------
+const AL_MIN = 50;   // 太小的不算（百萬美元，約 0.5 億），避免小數字一點點變動就被當成異常
+function alertSeries(){
+  const out=[], gl=D._xc['全球'];
+  // 每項貨品（全台灣）
+  D.cross.goods.forEach((g,gi)=>{ if(g==='總計'||gl==null) return; out.push({kind:'貨品', a:g, who:g, get:i=>D.cross.values[gl][i][gi], click:()=>openGood(g)}); });
+  // 每個國家（總額）
+  D._cmap.filter(c=>c.type==='ctry' && !/其他/.test(c.name)).forEach(c=>out.push({kind:'國家', a:c.name, who:c.name, get:i=>D.countries.values[i][c.i], click:()=>openCountry(c.name)}));
+  // 每個國家 × 每項貨品
+  D.cross.countries.forEach((c,ci)=>{ if(AGG.has(c)) return;
+    D.cross.goods.forEach((g,gi)=>{ if(g==='總計') return; out.push({kind:'國家×貨品', a:c, b:g, who:c+' × '+g, get:i=>D.cross.values[ci][i][gi], click:()=>{ openCountry(c); openGood(g); }}); }); });
+  return out;
+}
+const avg=a=>a.reduce((s,x)=>s+x,0)/a.length;
+const sd=a=>{ const m=avg(a); return Math.sqrt(avg(a.map(x=>(x-m)**2))); };
+function computeAlerts(){
+  const res=[];
+  if(period.length===4){
+    // 看「每年」：跟去年同樣月份比
+    const ids=idx(period), pids=prevIdx(period);
+    if(!pids.length || pids.length!==ids.length) return {res, mode:'year', none:true};
+    for(const s of alertSeries()){
+      const cur=ids.reduce((x,i)=>x+(s.get(i)||0),0), prev=pids.reduce((x,i)=>x+(s.get(i)||0),0);
+      if(Math.max(cur,prev) < AL_MIN*ids.length || prev<=0) continue;
+      const r=cur/prev-1; if(Math.abs(r)<0.4) continue;
+      res.push({...s, cur, prev, r, score:Math.abs(Math.log(Math.max(cur,1)/prev))*Math.sqrt(Math.max(cur,prev))});
+    }
+    return {res, mode:'year'};
+  }
+  const e=M.indexOf(period);
+  if(e<24) return {res, mode:'month', none:true};
+  for(const s of alertSeries()){
+    const v=i=>s.get(i)||0, cur=v(e);
+    const base=avg(d3.range(e-12,e).map(v)), ly=v(e-12);
+    if(Math.max(cur,base) < AL_MIN || base<=0) continue;
+    const L=Math.log(Math.max(cur,1)/base);
+    // 這個項目「平常」一個月跟它前 12 個月平均差多少（看過去 24 個月）
+    const hist=[]; for(let k=e-24;k<e;k++){ if(k<12) continue; const b=avg(d3.range(k-12,k).map(v)); if(b>0) hist.push(Math.log(Math.max(v(k),1)/b)); }
+    if(hist.length<8) continue;
+    const swing=Math.max(0.10, sd(hist));
+    const z=L/swing, r=cur/base-1, yoy= ly>0 ? cur/ly-1 : null;
+    // 要同時：比平常起伏大很多、變動超過 30%、而且跟去年同月比也是同一個方向（排除過年等季節因素）
+    if(Math.abs(z)<2.5 || Math.abs(r)<0.3) continue;
+    if(yoy!=null && Math.sign(yoy)!==Math.sign(r)) continue;
+    if(yoy!=null && Math.abs(yoy)<0.2) continue;
+    res.push({...s, cur, base, r, yoy, swing:Math.exp(swing)-1, z, score:Math.abs(z)*Math.sqrt(Math.max(cur,base))});
+  }
+  return {res, mode:'month'};
+}
+function drawAlerts(){
+  const {res, mode, none}=computeAlerts();
+  $('alTitle').textContent='⚠ 異常提醒：'+label(period)+(res.length?'（共 '+res.length+' 項）':'');
+  $('alSub').textContent = mode==='year'
+    ? '把每項貨品、每個國家、每個「國家 × 貨品」都跟去年同樣月份比，列出變動特別大的（多或少 40% 以上）。點一行看細節。'
+    : '把每項貨品、每個國家、每個「國家 × 貨品」都算一遍，列出這個月比它平常多很多或少很多的。點一行看細節。';
+  $('alHow').textContent = mode==='year'
+    ? '看「每年」時：跟去年同樣月份加起來比，多或少 40% 以上、而且金額不太小（平均每月 0.5 億美元以上）才列出來。'
+    : '看「每月」時：先算這個項目前 12 個月的平均，再看這個月比平均多或少幾 %。每個項目平常的起伏不一樣（例如手機本來就忽高忽低），所以拿它過去兩年「平常一個月會差多少」來比，差到平常的 2.5 倍以上、變動超過 30%、而且跟去年同月比也是同一個方向（排除過年這種每年都有的起伏），才算異常。金額太小（0.5 億美元以下）的不列。';
+  const fill=(ul,list,up)=>{
+    ul.replaceChildren();
+    if(none){ ul.append(el('li','empty2', mode==='month'?'資料要有前兩年才算得出來，換近一點的月份看。':'這一年沒有前一年可以比。')); return; }
+    if(!list.length){ ul.append(el('li','empty2','這個期間沒有'+(up?'異常往上':'異常往下')+'的項目。')); return; }
+    for(const a of list.slice(0,12)){
+      const li=el('li'); li.append(el('span','tg2',a.kind));
+      const who=el('span','who'); who.append(el('b',null,a.who));
+      const why = mode==='year'
+        ? label(period)+' '+yi(a.cur)+' 億，去年同期 '+yi(a.prev)+' 億'
+        : '這個月 '+yi(a.cur)+' 億，前 12 個月平均 '+yi(a.base)+' 億'+(a.yoy!=null?'；比去年同月'+(a.yoy>=0?'多 ':'少 ')+fmt(Math.abs(a.yoy*100))+'%':'')+'；平常一個月大約差 ±'+fmt(a.swing*100)+'%';
+      who.append(el('span','why',why));
+      li.append(who, el('span','chg '+(a.r>=0?'good':'bad'), (a.r>=0?'+':'−')+fmt(Math.abs(a.r*100))+'%'));
+      li.addEventListener('click',a.click); ul.append(li);
+    }
+  };
+  const ups=res.filter(a=>a.r>0).sort((x,y)=>y.score-x.score), dns=res.filter(a=>a.r<0).sort((x,y)=>y.score-x.score);
+  fill($('alUp'),ups,true); fill($('alDn'),dns,false);
+}
 function drawCompare(){
   const box=$('cmpChart'); box.replaceChildren();
   const yearMode = period.length===4;
@@ -520,13 +658,14 @@ function trend(box, series, title){
 
 function last24(fn){ const ids = idx(period); const end = ids.length? ids[ids.length-1] : M.length-1; const out=[]; for(let i=Math.max(0,end-23);i<=end;i++) out.push({m:M[i], v:fn(i)}); return out; }
 
-function barList(box, rows, total, onClick, max=15){
+function barList(box, rows, total, onClick, max=15, onOther=null, hl=null){
   const ul = el('ul','bars'); const top = rows.slice(0,max); const mx = d3.max(top,d=>d.v)||1;
   top.forEach((d,i)=>{ const li=el('li', onClick&&d.click!==false?'click':null); const bg=el('span','bg'); bg.style.width=(d.v/mx*100)+'%';
-    li.append(bg, el('span','rk',String(i+1)), el('span','nm',d.name), el('span','pc',pct(d.v,total)), el('span','vl',yi(d.v)+' 億'));
+    if(hl && d.name===hl) li.classList.add('hl');
+    li.append(bg, el('span','rk',String(i+1)), el('span','nm',d.name+(hl && d.name===hl?'  ← 你點的':'')), el('span','pc',pct(d.v,total)), el('span','vl',yi(d.v)+' 億'));
     if(onClick&&d.click!==false) li.addEventListener('click',()=>onClick(d.name)); ul.append(li); });
   const rest = d3.sum(rows.slice(max),d=>d.v)+(rows.extra||0);
-  if(rest>0.05){ const li=el('li'); const bg0=el('span','bg'); bg0.style.width='0'; li.append(bg0, el('span','rk',''), el('span','nm','其他'), el('span','pc',pct(rest,total)), el('span','vl',yi(rest)+' 億')); ul.append(li); }
+  if(rest>0.05){ const li=el('li', onOther?'click':null); const bg0=el('span','bg'); bg0.style.width='0'; li.append(bg0, el('span','rk',''), el('span','nm', onOther?'其他（點了拆大類 ▸）':'其他'), el('span','pc',pct(rest,total)), el('span','vl',yi(rest)+' 億')); if(onOther) li.addEventListener('click',onOther); ul.append(li); }
   box.append(ul);
 }
 
@@ -556,8 +695,8 @@ function openCountry(name){
     const s1=el('div','sec'); s1.append(el('h3',null,'賣了什麼過去（點貨品，下方會跳出它的國家排名）')); side.append(s1);
     const pie=el('div','pie'); s1.append(pie);
     const pr = rows.slice(0,7).map(d=>({k:d.name,v:d.v})); pr.push({k:'其他',v:xt-d3.sum(pr,d=>d.v)});
-    drawPie(pie, pr.filter(d=>d.v>0).sort((a,b)=>b.v-a.v), xt, k=> D._xg[k]!=null ? openGood(k) : null);
-    barList(s1, rows, xt, openGood);
+    drawPie(pie, pr.filter(d=>d.v>0).sort((a,b)=>b.v-a.v), xt, k=> D._xg[k]!=null ? openGood(k, name) : (k==='其他' ? openOther(name) : null));
+    barList(s1, rows, xt, g=>openGood(g, name), 15, ()=>openOther(name));
   }
   trend(side, last24(i=> col ? D.countries.values[i][col.i] : (ci!=null?D.cross.values[ci][i][D._xg['總計']]:0)), '近 24 個月出口到 '+name);
   side.scrollTop=0; if(window.innerWidth<=1100) side.scrollIntoView({behavior:'smooth'});
@@ -613,8 +752,31 @@ const COMPANIES = {
   '丙烯腈-丁二烯-苯乙烯(ABS)共聚合物':[['1326','台化'],['1312','國喬']]
 };
 
-function openGood(name){
-  selG = name;
+const CO_DESC = {"2330": "晶圓代工，幫全球晶片公司生產晶片", "2303": "晶圓代工（成熟製程）", "5347": "晶圓代工（成熟製程、電源管理晶片）", "2454": "手機與電子產品的晶片設計", "3711": "晶片封裝與測試", "2408": "DRAM 記憶體", "2344": "DRAM 與快閃記憶體", "2382": "筆電、AI 伺服器代工", "3231": "伺服器、筆電代工", "2317": "電子代工（手機、伺服器、電腦）", "2356": "伺服器、筆電代工", "6669": "雲端資料中心伺服器", "2324": "筆電代工", "2357": "自有品牌電腦、主機板", "2353": "自有品牌電腦", "2376": "主機板、顯示卡、伺服器", "2377": "主機板、顯示卡、電競筆電", "3017": "散熱模組", "8210": "伺服器機殼", "2498": "自有品牌手機、VR", "2345": "網路交換器", "3380": "網路設備代工", "5388": "寬頻網通設備", "6285": "無線網通、車用通訊模組", "3596": "寬頻網通設備", "8299": "快閃記憶體控制晶片、儲存裝置", "3260": "記憶體模組、隨身碟", "2451": "記憶體模組、記憶卡", "2409": "面板", "3481": "面板", "6116": "面板", "2327": "被動元件（電容、電阻）", "3037": "印刷電路板、IC 載板", "2308": "電源供應器、電子零組件", "2492": "被動元件（電容、電感）", "3026": "被動元件（電容）", "4958": "印刷電路板", "2313": "印刷電路板", "2368": "印刷電路板", "2393": "LED 元件", "3714": "LED 晶片", "3576": "太陽能電池", "3131": "半導體製程設備", "3583": "半導體設備與再生晶圓", "3413": "半導體設備零組件", "6196": "廠務工程、半導體設備", "2049": "線性滑軌、滾珠螺桿、機器手臂", "2359": "機器人、自動化視覺", "1583": "工具機", "4526": "工具機", "6603": "塑膠射出成型機", "1504": "馬達、家電", "1513": "電力設備", "2371": "電機、家電", "6121": "筆電電池模組", "3211": "筆電電池模組", "3323": "手機與筆電電池", "2201": "汽車", "2204": "汽車", "1319": "汽車零件（保險桿等）", "1536": "汽車齒輪與零件", "1522": "車燈", "6605": "車燈", "9921": "自行車（捷安特）", "9914": "自行車（美利達）", "5306": "自行車鏈條", "2634": "飛機零組件", "2208": "造船", "3051": "偏光板", "8215": "偏光板、光學膜", "1565": "隱形眼鏡", "6491": "隱形眼鏡", "3008": "手機鏡頭", "3406": "手機與光學鏡頭", "2105": "輪胎", "2106": "輪胎", "2101": "輪胎", "2002": "鋼鐵", "2035": "不鏽鋼", "1605": "電線電纜、不鏽鋼", "2012": "螺絲螺帽", "2065": "螺絲", "6505": "煉油、石化原料", "1326": "石化原料、塑膠", "1312": "石化原料、塑膠", "1303": "塑膠、化纖、電子材料", "1710": "石化原料（乙二醇等）", "6488": "矽晶圓", "5483": "矽晶圓、太陽能", "3532": "矽晶圓"};
+// 「其他」拆大類：用財政部「國家 × 主要貨品大類」交叉表，看出口到這個國家的東西按 19 大類分
+function openOther(name){
+  selG = null; selO = name;
+  const box=$('goodDetail'); box.hidden=false; box.replaceChildren();
+  const close = el('button','btn','✕ 關閉'); close.style.float='right'; close.addEventListener('click',()=>{ selO=null; box.hidden=true; });
+  box.append(close, el('h2',null,'出口到 '+name+'：按大類看'), el('div','note',label(period)));
+  const X = D.cross2, ci = X ? X.countries.indexOf(name) : -1;
+  if(!X || ci<0){ box.append(el('div','box', !X ? '這份資料還沒有大類交叉表，等雲端下次重抓就會有。' : '財政部的「國家 × 大類」交叉表沒有 '+name+'。')); box.scrollIntoView({behavior:'smooth',block:'start'}); return; }
+  const ids = idx(period);
+  const sum = gi => ids.reduce((s,i)=>s+(X.values[ci][i][gi]||0),0);
+  const tot = X.goods.indexOf('總計')>=0 ? sum(X.goods.indexOf('總計')) : 0;
+  const rows = X.goods.map((g,gi)=>({name:g, v:sum(gi)})).filter(d=>/^\d+\./.test(d.name) && d.v>0)
+    .map(d=>({...d, name:shortName(d.name)==='其他'?'雜項製品':shortName(d.name), click:false})).sort((a,b)=>b.v-a.v);
+  const all = tot || d3.sum(rows,d=>d.v);
+  const p=el('p'); p.style.margin='8px 0 0'; p.append(el('span','big',yi(all)),' 億美元'); box.append(p);
+  box.append(el('div','box','右邊列表裡的「其他」，是財政部沒有逐國細拆的貨品。這裡改用財政部另一張表，把出口到 '+name+' 的全部東西按 19 大類分，讓你看「其他」大概落在哪幾類。上面已經列出的主要貨品（例如積體電路）也包含在對應的大類裡（例如「機械及電機設備」）。'));
+  const grid=el('div','gd'); box.append(grid); const left=el('div'), right=el('div'); grid.append(left,right);
+  const s=el('div','sec'); s.append(el('h3',null,'19 大類排名')); left.append(s); barList(s, rows, all, null, 19);
+  const pie=el('div','pie'); right.append(el('div','sec')); right.lastChild.append(el('h3',null,'占比')); right.append(pie);
+  drawPie(pie, rows.map(d=>({k:d.name,v:d.v})), all, null);
+  box.scrollIntoView({behavior:'smooth', block:'start'});
+}
+function openGood(name, from){
+  selG = name; selO = null; selFrom = from || null;
   const box=$('goodDetail'); box.hidden=false; box.replaceChildren();
   const ids=idx(period), pids=prevIdx(period);
   const gi = D._xg[name], gl = D._xc['全球'];
@@ -636,7 +798,8 @@ function openGood(name){
   const rows = D.cross.countries.map((c,ci)=>({name:c, v:crossSum(ci,ids,gi)})).filter(d=>!AGG.has(d.name)&&d.v>0).sort((a,b)=>b.v-a.v);
   rows.extra = Math.max(0, tot - d3.sum(rows,d=>d.v));
   const s2=el('div','sec'); s2.append(el('h3',null,'買最多的國家（點國家看它還買什麼）')); left.append(s2);
-  barList(s2, rows, tot, k=>{ openCountry(k); }, 20);
+  barList(s2, rows, tot, k=>{ openCountry(k); }, 20, null, from);
+  if(from && !rows.slice(0,20).some(r=>r.name===from)){ const r=rows.findIndex(x=>x.name===from); if(r>=0) s2.append(el('div','note','你點進來的 '+from+'：第 '+(r+1)+' 名，'+yi(rows[r].v)+' 億、占 '+pct(rows[r].v,tot))); }
   // 細項
   const kids = Object.keys(CHILD).filter(k=>CHILD[k]===name && D._xg[k]!=null);
   if(kids.length){
@@ -646,15 +809,20 @@ function openGood(name){
   }
   if(CHILD[name]){ const bk=el('button','btn','← 回到 '+CHILD[name]); bk.addEventListener('click',()=>openGood(CHILD[name])); const w=el('div','btns'); w.append(bk); left.append(w); }
   // 右：公司、走勢
-  const s3=el('div','sec'); s3.append(el('h3',null,'相關上市櫃公司'));
+  const s3=el('div','sec'); s3.append(el('h3',null,'做這類產品的上市櫃公司（參考）'));
   const list = COMPANIES[name] || COMPANIES[CHILD[name]] || [];
   if(list.length){
-    const w=el('div','co');
-    for(const [code,nm] of list){ const a=el('a','chip'); a.href='https://tw.stock.yahoo.com/quote/'+code; a.target='_blank'; a.rel='noopener';
-      a.append(el('b',null,nm), el('span',null,' '+code)); w.append(a); }
+    const w=el('div','cos');
+    for(const [code,nm] of list){
+      const c=el('div','coc');
+      const top=el('div','cot'); top.append(el('b',null,nm), el('span','cod',code));
+      const lk=el('a','col','公司資料 ↗'); lk.href='https://tw.stock.yahoo.com/quote/'+code+'/profile'; lk.target='_blank'; lk.rel='noopener'; top.append(lk);
+      c.append(top, el('div','cow',CO_DESC[code]||'—'));
+      w.append(c);
+    }
     s3.append(w);
   } else s3.append(el('div','note','這項目前沒有整理到代表性的上市櫃公司。'));
-  s3.append(el('div','box','這些是做這類產品的代表公司，點名字看股價。海關依法不公開每家公司出口多少，所以沒辦法按公司出口金額排名。'));
+  s3.append(el('div','box','這些公司有做這類產品，不代表都從台灣出口；有些主要在海外工廠生產。海關依法不公開每家公司出口多少，所以沒辦法按公司出口金額排名。點「公司資料」可以看它的主要產品。'));
   right.append(s3);
   trend(right, last24(i=> gl!=null ? D.cross.values[gl][i][gi] : 0), '近 24 個月 '+name+' 出口');
   box.scrollIntoView({behavior:'smooth', block:'start'});
