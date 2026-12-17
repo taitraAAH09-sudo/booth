@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>台灣出口：賣什麼、賣去哪 V17</title>
+<title>台灣出口：賣什麼、賣去哪 V18</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
 <style>
 :root{--fg:#1f2328;--muted:#5d6670;--bg:#f6f7f9;--panel:#fff;--line:#e3e6ea;--accent:#0b5cad;--good:#c62828;--bad:#1a7f37;   /* 台灣習慣：紅漲、綠跌 */--hi:#fff6d6;
@@ -97,7 +97,7 @@ footer p{margin:2px 0}
 <body>
 <div class="wrap">
   <header>
-    <h1>台灣出口：賣什麼、賣去哪<span class="ver">V17</span></h1>
+    <h1>台灣出口：賣什麼、賣去哪<span class="ver">V18</span></h1>
     <p class="lede" id="lede">資料載入中…</p>
     <p class="note" id="dataNote"></p>
     <div class="btns"><button class="btn" id="reload">↻ 重新讀取雲端</button><span id="kick"></span></div>
@@ -256,14 +256,14 @@ async function cloudKick(){
   const t0=Date.now();
   const tick=async ()=>{
     const min=Math.floor((Date.now()-t0)/60000);
-    box.replaceChildren(el('span','kickst','☁️ 已叫雲端重抓（約 20–30 分鐘），抓完會自動更新…'+(min?'已等 '+min+' 分':'')));
+    box.replaceChildren(el('span','kickst','☁️ 已叫雲端重抓（約 10 分鐘），抓完會自動更新…'+(min?'已等 '+min+' 分':'')));
     let H=null; for(const b of CLOUD_BASES){ try{ H=await getJSON(b+'health.json'); if(H) break; }catch(e){} }
     const run=H&&(H.runs||[])[0];
     if(run && run.trigger==='workflow_dispatch' && new Date(run.t).getTime()>=t0-60e3){ box.replaceChildren(el('span','okTag','✅ 雲端抓完了，重新整理中…')); setTimeout(()=>location.reload(),800); return; }
     if(Date.now()-t0>60*60e3){ kicking=false; box.replaceChildren(el('span','bad','⚠ 雲端超過 1 小時還沒跑完，可能在排隊，稍後再按一次看看')); return; }
     setTimeout(tick,30000);
   };
-  box.replaceChildren(el('span','kickst','☁️ 已叫雲端重抓（約 20–30 分鐘），抓完會自動更新…'));
+  box.replaceChildren(el('span','kickst','☁️ 已叫雲端重抓（約 10 分鐘），抓完會自動更新…'));
   setTimeout(tick,40000);
 }
 
