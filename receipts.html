@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0f7a5a">
-<title>報銷收據台 V3</title>
+<title>報銷收據台 V5</title>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
@@ -14,14 +14,21 @@
 body{margin:0;font-family:"Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;background:var(--bg);color:var(--ink);-webkit-tap-highlight-color:transparent}
 button{font:inherit;cursor:pointer}
 input,textarea{font:inherit;width:100%;padding:9px 10px;border:1px solid #cbd5e1;border-radius:8px}
-header{background:var(--g);color:#fff;display:flex;align-items:center;gap:8px;padding:10px 14px;padding-top:max(10px,env(safe-area-inset-top))}
+header{background:var(--g);color:#fff;display:flex;align-items:center;gap:6px;padding:10px 12px;padding-top:max(10px,env(safe-area-inset-top));white-space:nowrap}
+header *{white-space:nowrap;flex-shrink:0}
 header h1{font-size:17px;margin:0}
+header .sp{flex-shrink:1;min-width:0}
 .ver{background:rgba(255,255,255,.2);border-radius:20px;padding:2px 9px;font-size:12px;font-weight:700}
 .conn{font-size:12px;padding:2px 8px;border-radius:20px;background:rgba(255,255,255,.15)}
 .conn.ok::before{content:"● ";color:#7cf0b6}.conn.bad::before{content:"● ";color:#ffb4b4}
 .sp{flex:1}
-.hb{border:1px solid rgba(255,255,255,.55);background:transparent;color:#fff;border-radius:8px;padding:6px 10px;font-size:13px}
-.note{background:#fff8e1;color:#7a5b00;font-size:12.5px;padding:6px 14px;border-bottom:1px solid #f3e2a9}
+.hb{border:1px solid rgba(255,255,255,.55);background:transparent;color:#fff;border-radius:8px;padding:6px 9px;font-size:13px}
+.cap{background:#fff;border-bottom:1px solid var(--line);padding:8px 14px;font-size:12.5px;color:var(--mut)}
+.cap .row{display:flex;justify-content:space-between;gap:8px;margin-bottom:5px;white-space:nowrap}
+.cap b{color:var(--ink)}
+.cbar{height:8px;border-radius:5px;background:#e5e7eb;overflow:hidden}
+.cbar i{display:block;height:100%;width:0;background:var(--g);transition:width .4s}
+.cap.warn .cbar i{background:var(--y)}.cap.full .cbar i{background:var(--red)}.cap.full b{color:var(--red)}
 .btn{border:0;border-radius:10px;padding:10px 14px;font-weight:700;background:var(--g);color:#fff}
 .btn.ghost{background:#fff;color:var(--g);border:1px solid var(--g)}.btn.del{background:#fff;color:var(--red);border:1px solid #f3b4b4}
 .btn.sm{padding:7px 11px;font-size:13px;border-radius:8px}
@@ -76,12 +83,11 @@ header h1{font-size:17px;margin:0}
 </head>
 <body>
 <header>
-  <h1>🧾 報銷收據台</h1><span class="ver">V3</span><span class="conn" id="conn">連線中…</span>
+  <h1>報銷收據台</h1><span class="ver">V5</span><span class="conn" id="conn">連線中…</span>
   <span class="sp"></span>
-  <button class="hb" id="btnMe">👤 <span id="meName">未署名</span></button>
-  <button class="hb" id="btnReload">重新整理</button>
+  <button class="hb" id="btnReload" title="重新整理">↻</button>
 </header>
-<div class="note">資料會自動同步更新；如果日期或內容看起來不對，請按右上「重新整理」。</div>
+<div class="cap" id="cap"><div class="row"><span>☁ 雲端容量</span><span id="capTxt">讀取中…</span></div><div class="cbar"><i id="capBar"></i></div><div class="row" style="margin:5px 0 0"><span id="capCnt"></span><span id="capPct"></span></div></div>
 
 <div class="home">
   <button class="btn big" id="btnCam">📷 開相機拍收據</button>
@@ -104,7 +110,8 @@ header h1{font-size:17px;margin:0}
 
 <!-- 相簿 -->
 <div class="alb" id="alb">
-  <div class="albtop"><button class="btn ghost sm" id="albBack">← 返回</button><b>相簿</b><span class="sp"></span><button class="btn ghost sm" id="newFd">＋ 資料夾</button></div>
+  <div class="albtop"><button class="btn ghost sm" id="albBack">← 返回</button><b>相簿</b><span class="sp"></span><button class="btn sm" id="albUp">⬆ 上傳</button><button class="btn ghost sm" id="newFd">＋ 資料夾</button></div>
+  <input type="file" id="upFiles" accept="image/*" multiple hidden>
   <div class="fds" id="fds"></div>
   <div class="gwrap"><div class="grid" id="grid"></div></div>
   <div class="acts" id="acts">
@@ -128,7 +135,7 @@ header h1{font-size:17px;margin:0}
 
 <script>
 /* ===================== 設定 ===================== */
-const VERSION='V3';
+const VERSION='V5';
 document.title='報銷收據台 '+VERSION; document.querySelector('.ver').textContent=VERSION;
 // ▼▼▼ 管理員只要設定這一次：把 showmanager 的 firebaseConfig 貼在這裡，大家打開就直接能用 ▼▼▼
 const FIREBASE_CONFIG={
@@ -143,7 +150,9 @@ const FIREBASE_CONFIG={
 const DB_PATH='receipts';        // receipts/meta/{id}（縮圖＋資訊）、receipts/full/{id}（照片）、receipts/folders/{id}
 const FULL_MAX=1280, FULL_Q=0.6; // 一張約 80–150 KB，收據字還看得清楚
 const TH_MAX=160, TH_Q=0.5;      // 縮圖約 5 KB
-const LS_ME='rcpt_me';
+
+const CAP_BYTES=1024*1024*1024;  // Firebase 免費版 Realtime Database 上限 1 GB（整個 showmanager 共用）
+const INC=n=>firebase.database.ServerValue.increment(n);
 
 /* ===================== 小工具 ===================== */
 const $=s=>document.querySelector(s);
@@ -155,12 +164,6 @@ function busy(on,t){$('#busy').classList.toggle('on',on);if(t)$('#busyTxt').text
 const p2=n=>String(n).padStart(2,'0');
 const ymd=t=>{const d=new Date(t);return `${d.getFullYear()}${p2(d.getMonth()+1)}${p2(d.getDate())}`};
 const md=t=>{const d=new Date(t);return `${d.getMonth()+1}/${d.getDate()} ${p2(d.getHours())}:${p2(d.getMinutes())}`};
-const me=()=>lsGet(LS_ME);
-function askName(force){
-  let n=me(); if(n&&!force) return n;
-  n=(prompt('請輸入你的名字（標在照片上，報銷時知道是誰的）',n)||'').trim();
-  if(n){lsSet(LS_ME,n);$('#meName').textContent=n} return n||me();
-}
 
 /* ===================== Firebase ===================== */
 let db=null,fbOK=false,online=false;
@@ -172,12 +175,25 @@ function initFirebase(){
     if(!firebase.apps.length) firebase.initializeApp(cfg);
     const go=()=>{
       db=firebase.database();
+      db.ref(DB_PATH+'/stats').on('value',s=>renderCap(s.val()||{}));
       db.ref('.info/connected').on('value',s=>{online=!!s.val();setConn(online?'ok':'bad',online?'已連線':'離線中');if(online)pump()});
       db.ref(DB_PATH+'/folders').on('value',s=>{F.folders=s.val()||{};fbOK=true;renderAlb()},
         e=>{fbOK=false;setConn('bad','無讀取權限');toast('資料庫拒絕讀取，請在 showmanager 規則開放 '+DB_PATH)});
     };
     (firebase.auth?firebase.auth().signInAnonymously():Promise.reject()).then(go).catch(()=>go());
   }catch(e){console.error(e);setConn('bad','設定錯誤')}
+}
+
+/* ===================== 雲端容量 ===================== */
+const fmtSize=b=>b>=1024**3?(b/1024**3).toFixed(2)+' GB':b>=1024**2?(b/1024**2).toFixed(1)+' MB':Math.max(0,Math.round(b/1024))+' KB';
+function renderCap(st){
+  const b=Math.max(0,st.bytes||0),n=Math.max(0,st.count||0),pct=b/CAP_BYTES*100;
+  const left=Math.max(0,Math.floor((CAP_BYTES-b)/(150*1024)));
+  $('#capTxt').innerHTML=`<b>${fmtSize(b)}</b> / 1 GB`;
+  $('#capCnt').textContent=`已存 ${n} 張・還能放約 ${left.toLocaleString()} 張`;
+  $('#capPct').innerHTML=`<b>${pct<0.1&&b>0?'不到 0.1':pct.toFixed(1)}%</b>`;
+  $('#capBar').style.width=Math.min(100,Math.max(pct,b>0?1:0))+'%';
+  $('#cap').className='cap'+(pct>=90?' full':pct>=70?' warn':'');
 }
 
 /* ===================== 上傳（只在記憶體排隊，不寫進手機） ===================== */
@@ -192,7 +208,7 @@ async function pump(){
   if(pumping||!db||!Q.length) return; pumping=true;
   while(Q.length){
     const it=Q[0];
-    try{await db.ref(DB_PATH).update({['full/'+it.id]:it.full,['meta/'+it.id]:it.meta});Q.shift();sent++}
+    try{await db.ref(DB_PATH).update({['full/'+it.id]:it.full,['meta/'+it.id]:it.meta,'stats/bytes':INC(it.meta.sz),'stats/count':INC(1)});Q.shift();sent++}
     catch(e){console.error(e);showStat();setTimeout(()=>{pumping=false;pump()},5000);return}
     showStat();
   }
@@ -213,7 +229,6 @@ async function startStream(){
 }
 async function openCam(){
   if(!fbOK){toast('還沒連上資料庫');return}
-  if(!me()&&!askName()) return;
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){toast('這個瀏覽器不能開網頁相機，請用 Chrome 或 Safari');return}
   $('#cam').classList.add('on'); showStat();
   try{await startStream()}catch(e){closeCam();toast(e.name==='NotAllowedError'?'相機權限被拒絕，請在網址列允許相機':'無法開啟相機：'+e.message)}
@@ -224,10 +239,26 @@ $('#camFlip').onclick=async()=>{facing=facing==='environment'?'user':'environmen
 $('#camShot').onclick=()=>{
   const v=$('#vid'); if(!v.videoWidth){toast('相機還沒準備好');return}
   const f=$('#flash');f.classList.remove('go');void f.offsetWidth;f.classList.add('go');
-  const id=db.ref(DB_PATH+'/meta').push().key, full=shrink(v,FULL_MAX,FULL_Q), th=shrink(v,TH_MAX,TH_Q);
-  $('#camLast').src=th;
-  Q.push({id,full,meta:{by:me()||'未署名',at:Date.now(),f:'',rot:0,th,kb:Math.round(full.length*.75/1024)}});
-  showStat(); pump();
+  $('#camLast').src=enqueue(v,'');
+};
+// 照片壓縮後放進上傳佇列（只在記憶體，不寫進手機）；f＝資料夾（''＝未整理）
+function enqueue(src,f,at){
+  const id=db.ref(DB_PATH+'/meta').push().key, full=shrink(src,FULL_MAX,FULL_Q), th=shrink(src,TH_MAX,TH_Q);
+  Q.push({id,full,meta:{at:at||Date.now(),f,rot:0,th,kb:Math.round(full.length*.75/1024),sz:full.length+th.length+120}});
+  showStat(); pump(); return th;
+}
+/* ---------- 從手機相簿上傳（放進目前打開的資料夾） ---------- */
+$('#albUp').onclick=()=>$('#upFiles').click();
+$('#upFiles').onchange=async e=>{
+  const fs=[...e.target.files]; e.target.value=''; if(!fs.length) return;
+  const to=F.cur; let n=0;
+  for(let i=0;i<fs.length;i++){
+    busy(true,`壓縮照片 ${i+1}/${fs.length}…`);
+    const u=URL.createObjectURL(fs[i]);
+    try{const im=await loadImg(u);enqueue(im,to,fs[i].lastModified||Date.now());n++}catch(err){console.error(err)}
+    URL.revokeObjectURL(u);
+  }
+  busy(false); toast(n?`${n} 張上傳中，會放進「${fdName(to)}」`:'這些檔案讀不到（請選 JPG／PNG 照片）');
 };
 $('#camLast').onclick=()=>{closeCam();openAlb()};
 
@@ -250,7 +281,7 @@ function renderAlb(){
   const l=list();
   $('#grid').innerHTML=l.length?l.map(x=>`<div class="ph ${F.sel.has(x.id)?'sel':''}" data-id="${x.id}">
      <img src="${x.th}" style="transform:rotate(${x.rot||0}deg)" loading="lazy" alt=""><span class="ck">${F.sel.has(x.id)?'✓':''}</span>
-     <span class="mt">${esc(x.by)}・${md(x.at)}</span><button class="zm" data-z="${x.id}">放大</button></div>`).join('')
+     <span class="mt">${md(x.at)}</span><button class="zm" data-z="${x.id}">放大</button></div>`).join('')
     :`<div class="empty">${F.cur?'這個資料夾是空的。<br>到「未整理」選照片 →「移到…」放進來。':'沒有未整理的照片。'}</div>`;
   renderSel();
 }
@@ -283,7 +314,7 @@ $('#mvList').onclick=async e=>{
 $('#aRot').onclick=async()=>{const up={};F.sel.forEach(id=>up[`meta/${id}/rot`]=((F.meta[id].rot||0)+90)%360);await db.ref(DB_PATH).update(up)};
 $('#aDel').onclick=async()=>{
   if(!confirm(`確定刪除 ${F.sel.size} 張？大家都看不到了，救不回來。`))return;
-  const up={};F.sel.forEach(id=>{up['meta/'+id]=null;up['full/'+id]=null});await db.ref(DB_PATH).update(up);
+  const up={};let b=0;F.sel.forEach(id=>{const m=F.meta[id]||{};b+=m.sz||0;up['meta/'+id]=null;up['full/'+id]=null});up['stats/bytes']=INC(-b);up['stats/count']=INC(-F.sel.size);await db.ref(DB_PATH).update(up);
   toast('已刪除');F.sel.clear();renderAlb();
 };
 
@@ -299,7 +330,7 @@ function dl(href,name){const a=document.createElement('a');a.href=href;a.downloa
 function loadZip(){return window.JSZip?Promise.resolve():new Promise((r,j)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';s.onload=r;s.onerror=j;document.head.appendChild(s)})}
 $('#aZip').onclick=async()=>{
   const ids=list().filter(x=>F.sel.has(x.id)).reverse();
-  const nm=(x,i)=>`${String(i+1).padStart(3,'0')}_${ymd(x.at)}_${x.by}.jpg`.replace(/[\\/:*?"<>|\s]+/g,'_');
+  const nm=(x,i)=>`${String(i+1).padStart(3,'0')}_${ymd(x.at)}.jpg`.replace(/[\\/:*?"<>|\s]+/g,'_');
   try{
     if(ids.length===1){busy(true,'下載中…');const u=await rotated(await getFull(ids[0].id),ids[0].rot);busy(false);if(u)dl(u,nm(ids[0],0));return}
     busy(true,'準備中…');await loadZip();const z=new JSZip();
@@ -310,9 +341,7 @@ $('#aZip').onclick=async()=>{
 };
 
 /* ===================== 啟動 ===================== */
-$('#btnMe').onclick=()=>askName(true);
 $('#btnReload').onclick=()=>location.reload();
-$('#meName').textContent=me()||'未署名';
 initFirebase();
 // 網址加 ?cam=1 → 連上後直接開相機（可存成手機主畫面捷徑）
 if(/[?&]cam=1/.test(location.search)){const t0=Date.now(),w=setInterval(()=>{if(fbOK){clearInterval(w);openCam()}else if(Date.now()-t0>15000)clearInterval(w)},300)}
