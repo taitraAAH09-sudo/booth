@@ -502,13 +502,13 @@ def ct_get(path, params, tries=3):
         try:
             r = requests.get(CT + path, params=params, timeout=90, headers={"User-Agent": "Mozilla/5.0"})
             if r.status_code == 429:
-                time.sleep(20 * (i + 1))
+                time.sleep(10 * (i + 1))
                 continue
             r.raise_for_status()
             return r.json()
         except Exception as e:  # noqa: BLE001
             print("  Comtrade", path, e)
-            time.sleep(8 * (i + 1))
+            time.sleep(4 * (i + 1))
     return None
 
 
@@ -527,28 +527,34 @@ def ct_partners(rep, period):
     return out
 
 
+CT_AVAIL = {}      # 期間 → 有資料的國家代碼（用 getDA 一次查全部國家，省得每國一個一個試）
+CT_DEADLINE = [0.0]
+
+
+def ct_available(period):
+    if period not in CT_AVAIL:
+        j = ct_get("/getDA/C/M/HS", {"period": period})
+        CT_AVAIL[period] = {int(d.get("reporterCode")) for d in (j or {}).get("data") or [] if d.get("reporterCode") is not None}
+        time.sleep(1.2)
+    return CT_AVAIL[period]
+
+
 def comtrade_block(rep):
     """找這個國家在 Comtrade 最近有資料的 3 個月，算各進口來源國的排名（跟去年同期比）"""
     now = dt.datetime.now(dt.timezone.utc)
     ym = f"{now.year}{now.month:02d}"
-    latest, first = None, None
-    for k in range(2, 16):                      # 往回找：最近 2～15 個月內最新有資料的那個月
-        per = _ym_add(ym, -k)
-        first = ct_partners(rep, per)
-        time.sleep(1.5)
-        if first.get(0, 0) > 0:
-            latest = per
-            break
+    latest = next((_ym_add(ym, -k) for k in range(2, 16) if rep in ct_available(_ym_add(ym, -k))), None)
     if not latest:
         return None
     pers = [_ym_add(latest, -i) for i in range(3)]
     cur, prev = {}, {}
-    for i, p in enumerate(pers):
-        a = first if i == 0 else ct_partners(rep, p)
-        if i:
-            time.sleep(1.5)
+    for p in pers:
+        if time.time() > CT_DEADLINE[0]:
+            raise TimeoutError("聯合國資料這次花太久，剩下的國家下次再抓")
+        a = ct_partners(rep, p)
+        time.sleep(1.2)
         b = ct_partners(rep, _ym_add(p, -12))
-        time.sleep(1.5)
+        time.sleep(1.2)
         for k, v in a.items():
             cur[k] = cur.get(k, 0) + v
         for k, v in b.items():
@@ -603,16 +609,19 @@ def update_markets(data):
     except Exception as e:  # noqa: BLE001
         print("進口資料失敗", e)
         todo.append("imports")
-    # 2) Comtrade
+    # 2) Comtrade（最多花 20 分鐘；沒抓完的下次再抓）
+    CT_DEADLINE[0] = time.time() + 20 * 60
     for n in top:
         try:
             b = comtrade_block(MKT[n][0])
             if b:
                 out["comtrade"][n] = b
             else:
-                todo.append("ct:" + n)
+                out.setdefault("nodata", []).append(n)   # 聯合國近 15 個月都沒有這國資料：下個月再看，不用每天重試
         except Exception as e:  # noqa: BLE001
             print("Comtrade", n, e)
+            todo.append("ct:" + n)
+        if time.time() > CT_DEADLINE[0] and "ct:" + n not in todo and n not in out["comtrade"]:
             todo.append("ct:" + n)
     # 3) IMF
     try:
