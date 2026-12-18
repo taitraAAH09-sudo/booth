@@ -199,11 +199,11 @@ def read_json(path, default):
         return default
 
 
-def write_health(note, full):
+def write_health(note, full, ok=True):
     path = os.path.join(OUT_DIR, "health.json")
     h = read_json(path, {"runs": []})
     h["runs"] = ([{"t": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
-                   "trigger": os.environ.get("GITHUB_EVENT_NAME", "manual"), "full": full, "note": note}]
+                   "trigger": os.environ.get("GITHUB_EVENT_NAME", "manual"), "full": full, "note": note, "ok": ok}]
                  + h.get("runs", []))[:20]
     with open(path, "w", encoding="utf-8") as fp:
         json.dump(h, fp, ensure_ascii=False, indent=1)
@@ -720,4 +720,14 @@ def main():
     print(f"完成：{months[0]} 到 {months[-1]}，{len(xc)} 個國家/地區 × {len(xg)} 項細分類")
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except BaseException as e:  # noqa: BLE001  失敗也留紀錄，網頁看得到原因
+        if isinstance(e, SystemExit) and (e.code in (None, 0)):
+            raise
+        msg = str(e.code if isinstance(e, SystemExit) else repr(e))[:300]
+        try:
+            write_health("失敗：" + msg, False, ok=False)
+        except Exception:  # noqa: BLE001
+            pass
+        raise
