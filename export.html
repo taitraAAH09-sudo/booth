@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>台灣出口：賣什麼、賣去哪 V24</title>
+<title>台灣出口：賣什麼、賣去哪 V26</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
 <style>
 :root{--fg:#1f2328;--muted:#5d6670;--bg:#f6f7f9;--panel:#fff;--line:#e3e6ea;--accent:#0b5cad;--good:#c62828;--bad:#1a7f37;   /* 台灣習慣：紅漲、綠跌 */--hi:#fff6d6;
@@ -107,7 +107,7 @@ footer p{margin:2px 0}
 <body>
 <div class="wrap">
   <header>
-    <h1>台灣出口：賣什麼、賣去哪<span class="ver">V24</span></h1>
+    <h1>台灣出口：賣什麼、賣去哪<span class="ver">V26</span></h1>
     <p class="lede" id="lede">資料載入中…</p>
     <p class="note" id="dataNote"></p>
     <div class="btns"><button class="btn" id="reload">↻ 重新讀取雲端</button><span id="kick"></span></div>
@@ -214,6 +214,7 @@ let CLOUD_BASE = null;
 async function loadData(force){
   let meta=null;
   for(const b of CLOUD_BASES){ try{ meta=await getJSON(b+'meta.json'); if(meta&&meta.updated){ CLOUD_BASE=b; break; } }catch(e){} }
+  await loadTariffs();
   const c=await idbGet('data');
   if(!meta){
     if(c){ return c.data; }
@@ -784,7 +785,7 @@ const TARIFF_SRC = '美國：2026/7 起「強迫勞動 301」10%（不疊加原�
 const ICT_FREE = ['積體電路','自動資料處理機及其附屬單元','電腦之零附件','電子零組件(不含積體電路)','手機','交換器及路由器','手機及網通產品之零件','儲存媒體','液晶製平面顯示模組(無驅動器或控制電路)','液晶指示器','半導體設備'];
 const EU_T = {r:2.8, note:'歐盟共同關稅'};
 const TARIFF = {
-  '美國':{r:10, us:true, note:'強迫勞動 301：10%（不疊加原本稅率）。半導體、電腦、伺服器等電子產品另走 232 協議，目前不在這 10% 裡；鋼鋁另有 232 關稅。2027 年初可能改成 15%（產能過剩 301，公聽會 2027/1/25 起）。'},
+  '美國':{r:10, us:true, note:'一般貨品：強迫勞動 301 的 10%（不疊加原本稅率）；2027 年初可能改成 15%（產能過剩 301，公聽會 2027/1/25 起），若談不攏美方保留最高 25% 的備案。鋼鐵、鋁、銅和製品（螺絲扣件也算）：232 的 50%。汽車零件：232 台美協議 15%。半導體、電腦、伺服器等電子產品走 232 半導體協議，目前不在這裡面。'},
   '中國大陸':{r:3.3, note:'ECFA 早收清單 2024 年起部分中止，其他照一般稅率'},
   '香港':{r:0, note:'自由港，幾乎不課關稅'},
   '日本':{r:1.9},'南韓':{r:8.5, note:'農產品稅高，工業品較低'},
@@ -808,12 +809,21 @@ const CODE={'美國':'US','中國大陸':'CN','香港':'HK','日本':'JP','南�
 ['歐盟','德國','法國','荷蘭','奧地利','比利時','匈牙利','義大利','波蘭','西班牙','瑞典','愛爾蘭','芬蘭','捷克','丹麥','葡萄牙','希臘','羅馬尼亞','斯洛伐克','斯洛維尼亞','保加利亞','克羅埃西亞','立陶宛','拉脫維亞','愛沙尼亞','盧森堡','馬爾他','賽普勒斯'].forEach(n=>CODE[n]='EU');
 // 台灣主要貨品 → 屬於哪一類（電子資訊類另外當 0%：資訊科技協定 ITA）
 const G2T={'活、生鮮或冷藏、冷凍魚':1,'汽油':3,'航空用燃油':3,'柴油':3,'燃料油':3,'丙烯':4,'對－二甲苯':4,'苯乙烯':4,'乙二醇':4,'晶圓(化學品)':4,'丙烯腈-丁二烯-苯乙烯(ABS)共聚合物':4,'橡膠輪胎':8,'鐵或非合金鋼及其製品':2,'不銹鋼及其製品':2,'鋼鐵製螺釘、螺栓及類似製品':2,'造紙及印刷機械':9,'紡織用機械':9,'金屬加工工具機':9,'工具機之零附件':9,'手提工具':9,'塑橡膠加工機':9,'未列名具有特殊功能之機械':9,'滾珠、滾子軸承及傳動軸':9,'電動機及發電機(組)':10,'原電池、原電池組及蓄電池':10,'小客車':11,'機動車輛之零附件':11,'自行車':11,'摩托車、自行車之零附件':11,'飛機及其零件':11,'船舶':11,'偏光板':12,'隱形眼鏡':12,'鏡頭':12};
-const FTA0={'新加坡':1,'紐西蘭':1};   // 台星、台紐協定：幾乎全免
+const FTA0={'新加坡':1,'紐西蘭':1};
+// 雲端每月更新的關稅（exportdata/tariffs.json、tariff_us.json）；讀不到就用上面內建的
+let US_T={general:10,next:15,steel:50,autoParts:15,updated:'2026-12-18'}, TAR_META=null;
+async function loadTariffs(){
+  for(const b of CLOUD_BASES){ try{
+    const t=await getJSON(b+'tariffs.json'); if(t&&t.rates){ Object.entries(t.rates).forEach(([k,v])=>{ if(Array.isArray(v)&&v.length===13&&v.filter(x=>x!=null).length>=10) TG_RAW[k]=v.map((x,i)=>x==null?(TG_RAW[k]||[])[i]:x); }); TAR_META=t; }
+    try{ const u=await getJSON(b+'tariff_us.json'); if(u&&u.general!=null){ US_T={...US_T,...u}; } }catch(e){}
+    if(TARIFF['美國']) TARIFF['美國'].r=US_T.general;
+    return; }catch(e){} }
+}   // 台星、台紐協定：幾乎全免
 // 各類稅率（已套用特殊情況）
 function tgRates(name){
   const c=CODE[name]; let r=c&&TG_RAW[c]?TG_RAW[c].slice():null; if(!r) return null;
   if(FTA0[name]) r=r.map(()=>0);
-  if(name==='美國') r=r.map(x=>Math.max(10,x));   // 10% 不疊加：原本稅率比 10% 高的照原本
+  if(name==='美國') r=r.map(x=>Math.max(US_T.general,x));   // 10% 不疊加：原本稅率比 10% 高的照原本
   return r;
 }
 const tariffOf = n => TARIFF[n] || (tgRates(n)? {r: null} : null);
@@ -825,9 +835,10 @@ function tariffEst(name, ids){
   const gv = g => (ci!=null && D._xg[g]!=null) ? crossSum(ci, ids, D._xg[g]) : 0;
   const ict = d3.sum(ICT_FREE, gv);
   const groups = TG_NAMES.map((nm,k)=>({nm, rate: rates? rates[k] : null, v:0, items:[]}));
-  Object.entries(G2T).forEach(([g,k])=>{ const v=gv(g); if(v>0){ groups[k].v+=v; groups[k].items.push([g,v]); } });
+  if(name==='美國'){ groups[2].nm='鋼鐵、鋁、銅及製品（232）'; groups[2].rate=US_T.steel; groups.push({nm:'汽車零件（232）', rate:US_T.autoParts, v:0, items:[]}); }
+  Object.entries(G2T).forEach(([g,k])=>{ const v=gv(g); if(name==='美國' && g==='機動車輛之零附件') k=groups.length-1; if(v>0){ groups[k].v+=v; groups[k].items.push([g,v]); } });
   const known = d3.sum(groups,d=>d.v);
-  const restRate = name==='美國' ? 10 : (t.r!=null ? t.r : (rates? d3.mean(rates.slice(1)) : 0));
+  const restRate = name==='美國' ? US_T.general : (t.r!=null ? t.r : (rates? d3.mean(rates.slice(1)) : 0));
   const rest = Math.max(0, tot-ict-known);
   const est = d3.sum(groups,d=> d.rate!=null ? d.v*d.rate/100 : 0) + rest*restRate/100;
   const taxable = Math.max(0, tot-ict);
@@ -847,7 +858,7 @@ function tariffTipHTML(name){
   const rows=e.groups.filter(g=>g.rate!=null).sort((a,b)=>b.rate-a.rate||b.v-a.v);
   s+='<table>'+rows.map(g=>'<tr class="'+(g.v>0?'has':'')+'"><td>'+g.nm+'</td><td class="r">'+fmt(g.rate)+'%</td><td class="m">'+(g.v>0?'台灣賣 '+amt(g.v):'')+'</td></tr>').join('')+'</table>';
   s+='<div class="m">電腦、伺服器、積體電路、手機、網通、面板等電子資訊產品：多數 0%（資訊科技協定），台灣賣 '+amt(e.ict)+'</div>';
-  if(name==='美國') s+='<div class="m">美國：除電子類外一律 10%，原本稅率更高的照原本（不疊加）</div>';
+  if(name==='美國') s+='<div class="m">美國：一般貨品 10%（原本稅率更高的照原本，不疊加）；鋼鐵、鋁、銅和它們做的東西（含螺絲）走 232，50%；汽車零件 232 台美協議 15%。2,232 項豁免品（多為農產品）沒有扣掉。</div>';
   if(FTA0[name]) s+='<div class="m">有自由貿易協定，幾乎全免</div>';
   s+='<div class="m">'+label(period)+'；稅率：WTO 2025 年各國各類平均</div>';
   return s;
@@ -862,10 +873,12 @@ function tariffBox(side, name){
   const r2=el('div','trow'); r2.append(el('span','tk','電子類（大多免稅）'), el('span','tv2', amt(e.ict)+'美元'), el('span','note','占 '+pct(e.ict,e.tot))); b.append(r2);
   const r3=el('div','trow'); r3.append(el('span','tk','其他要課稅的'), el('span','tv2', amt(e.taxable)+'美元')); b.append(r3);
   const r4=el('div','trow big2'); r4.append(el('span','tk','粗估要繳關稅'), el('b','tv', '約 '+amt(e.est)+'美元'), el('span','note','（各類貨品金額 × 各類稅率加起來）')); b.append(r4);
-  if(e.t.us){ const e15=d3.sum(e.groups,g=>g.v*Math.max(15,g.rate)/100)+e.rest*0.15; const r5=el('div','trow'); r5.append(el('span','tk','若改成 15%'), el('span','tv2','約 '+amt(e15)+'美元'), el('span','note','多 '+amt(e15-e.est)+'美元')); b.append(r5); }
+  if(e.t.us){ const NX=US_T.next/100, e15=d3.sum(e.groups,g=>g.v*(/232/.test(g.nm)?g.rate:Math.max(US_T.next,g.rate))/100)+e.rest*NX; const r5=el('div','trow'); r5.append(el('span','tk','若改成 '+US_T.next+'%'), el('span','tv2','約 '+amt(e15)+'美元'), el('span','note','多 '+amt(e15-e.est)+'美元')); b.append(r5); }
   if(e.rates){ const gt=el('details','note'); gt.append(el('summary',null,'各類貨品稅率（高→低）')); const tb=el('div'); tb.innerHTML=tariffTipHTML(name).replace(/^<b>.*?<\/b>/,''); gt.append(tb); b.append(gt); }
   s.append(b);
+  if(e.t.us && TAR_META && TAR_META.usAlerts){ const nw=TAR_META.usAlerts.filter(a=>a.date>(US_T.updated||'')); if(nw.length){ const w=el('div','warnBox'); w.append('⚠ 美國聯邦公報有 '+nw.length+' 則提到台灣關稅的新公告，稅率可能變了（請 Claude 確認後更新 tariff_us.json）：'); nw.slice(0,3).forEach(a=>{ const l=el('a',null,a.date+' '+a.title); l.href=a.url; l.target='_blank'; const dv=el('div'); dv.append(l); w.append(dv); }); s.append(w); } }
   if(e.t.note) s.append(el('div','note','📌 '+e.t.note));
+  s.append(el('div','note','🗓 關稅資料：'+(TAR_META? '雲端 '+TAR_META.checked.slice(0,10)+' 更新（每月自動查一次）' : '內建 2026-12-18 版')+(e.t.us?'；美國稅率 '+US_T.updated+' 確認':'')));
   const dt=el('details','note'); dt.append(el('summary',null,'怎麼算的？'), el('div',null,'粗估：電子資訊類（積體電路、電腦、伺服器、零件、網通、面板等）當作免稅；其他主要貨品照它所屬類別的平均稅率算（例如輪胎照「橡膠皮革」、工具機照「機械」）；沒列在主要貨品裡的，照該國整體平均。實際每樣貨品稅率不同，關稅也不一定是台灣廠商付。資料：'+TARIFF_SRC)); s.append(dt);
   side.append(s);
 }
