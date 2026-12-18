@@ -32,7 +32,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install requests
+      - run: pip install requests pdfplumber
       - run: python -u export_fetch.py
         env:
           FULL: ${{ inputs.full && '1' || '' }}
