@@ -310,7 +310,140 @@ def merge(old, new):
     return out
 
 
+
+# ===== 關稅：每個月更新一次 =====
+# 1) WTO《World Tariff Profiles》各國各類貨品平均稅率（WTO 每年更新一次，檔名固定）
+# 2) 美國對台灣的特別關稅（301／232）是政策，沒辦法自動讀；改成每月查美國《聯邦公報》
+#    有沒有提到台灣的新關稅公告，有的話網頁跳提醒。稅率本身放在 exportdata/tariff_us.json，可以手動改。
+TARIFF_FILE = os.path.join(OUT_DIR, "tariffs.json")
+US_FILE = os.path.join(OUT_DIR, "tariff_us.json")
+WTO_URL = "https://www.wto.org/english/res_e/statis_e/daily_update_e/tariff_profiles/{}_e.pdf"
+WTO_CODES = ["US", "CN", "HK", "JP", "KR", "SG", "VN", "MY", "TH", "PH", "ID", "KH", "MM", "IN", "PK", "BD", "LK",
+             "AU", "NZ", "CA", "MX", "BR", "CL", "PE", "GB", "CH", "TR", "SA", "AE", "KW", "QA", "ZA", "NG", "KE",
+             "RU", "UA", "IL", "OM", "NP", "BN", "LA", "KZ", "AO", "PG", "E28"]
+WTO_GROUPS = ["Fruits and vegetables", "Fish and fish", "Minerals and metals", "Petroleum", "Chemicals", "Wood, paper",
+              "Textiles", "Clothing", "Rubber, leather", "Mechanical, office", "Electrical machinery",
+              "Transport equipment", "Other Manufactures"]
+US_DEFAULT = {
+    "updated": "2026-12-18",
+    "general": 10, "generalNote": "強迫勞動 301：10%（不疊加原本稅率）",
+    "next": 15, "nextNote": "產能過剩 301 建議 15%（不疊加），公聽會 2027/1/25 起，2027 年初定案；美方保留最高 25% 備案",
+    "steel": 50, "steelNote": "鋼鐵、鋁、銅和製品（含螺絲扣件）：232 關稅 50%",
+    "autoParts": 15, "autoPartsNote": "汽車零件：232 台美協議 15%",
+}
+
+
+def parse_wto_pdf(blob):
+    """讀 WTO 國家資料頁第 1 頁，回傳 13 類的「MFN 實施稅率平均」。讀不懂回傳 None。"""
+    import io
+    import pdfplumber
+    with pdfplumber.open(io.BytesIO(blob)) as pdf:
+        words = pdf.pages[0].extract_words(use_text_flow=False, keep_blank_chars=False)
+    num = re.compile(r"^\d+(\.\d+)?$")
+    # 同一行的字串起來，找類別名稱的位置
+    lines = {}
+    for w in words:
+        lines.setdefault(round(w["top"]), []).append(w)
+    labels = []
+    for top, ws in lines.items():
+        ws.sort(key=lambda w: w["x0"])
+        text = " ".join(w["text"] for w in ws if not num.match(w["text"]))
+        labels.append((top, text))
+    nums = [w for w in words if num.match(w["text"])]
+    cx = lambda w: (w["x0"] + w["x1"]) / 2
+
+    def row_nums(top):
+        return sorted([w for w in nums if abs(w["top"] - top) < 4], key=cx)
+
+    def find(label):
+        for top, text in labels:
+            if text.strip().startswith(label):
+                return top
+        return None
+
+    ft = find("Fruits and vegetables")
+    if ft is None:
+        return None
+    ref = row_nums(ft)
+    if len(ref) < 9:
+        ref = row_nums(ft + 9)
+    if len(ref) < 9:
+        return None
+    col = cx(ref[4])                     # 第 5 欄＝MFN 實施稅率平均
+    out = []
+    for g in WTO_GROUPS:
+        top = find(g)
+        if top is None:
+            out.append(None)
+            continue
+        cand = [w for w in nums if top - 4 <= w["top"] <= top + 12 and abs(cx(w) - col) < 10]
+        cand.sort(key=lambda w: abs(w["top"] - top))
+        out.append(float(cand[0]["text"]) if cand else None)
+    if sum(v is not None for v in out) < 10:
+        return None
+    return out
+
+
+def us_alerts(since):
+    """美國聯邦公報：since 之後提到 Taiwan、而且跟 301／232／關稅有關的公告"""
+    url = "https://www.federalregister.gov/api/v1/documents.json"
+    params = {"conditions[term]": "Taiwan tariff", "conditions[publication_date][gte]": since,
+              "per_page": 50, "order": "newest", "fields[]": ["title", "html_url", "publication_date", "type"]}
+    r = requests.get(url, params=params, timeout=60)
+    r.raise_for_status()
+    hits = []
+    for d in r.json().get("results", []):
+        t = d.get("title", "")
+        if re.search(r"301|232|tariff|duty|duties|Reciprocal", t, re.I):
+            hits.append({"date": d.get("publication_date"), "title": t, "url": d.get("html_url")})
+    return hits
+
+
+def update_tariffs():
+    old = read_json(TARIFF_FILE, {})
+    month = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m")
+    if not os.path.exists(US_FILE):
+        with open(US_FILE, "w", encoding="utf-8") as fp:
+            json.dump(US_DEFAULT, fp, ensure_ascii=False, indent=1)
+    if old.get("checked", "")[:7] == month and not os.environ.get("FULL"):
+        print("關稅：這個月已經更新過")
+        return
+    rates, fail = dict(old.get("rates", {})), []
+    for c in WTO_CODES:
+        try:
+            r = requests.get(WTO_URL.format(c), timeout=60, headers={"User-Agent": "Mozilla/5.0"})
+            r.raise_for_status()
+            v = parse_wto_pdf(r.content)
+            if v:
+                rates["EU" if c == "E28" else c] = v
+            else:
+                fail.append(c)
+        except Exception as e:
+            print("WTO", c, e)
+            fail.append(c)
+        time.sleep(1)
+    alerts = old.get("usAlerts", [])
+    try:
+        since = old.get("checked", "2026-12-01")[:10]
+        new = us_alerts(since)
+        seen = {a["url"] for a in alerts}
+        alerts = ([a for a in new if a["url"] not in seen] + alerts)[:20]
+    except Exception as e:
+        print("聯邦公報查詢失敗", e)
+    now = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
+    out = {"checked": now, "source": "WTO World Tariff Profiles（每年更新）", "groups": WTO_GROUPS,
+           "rates": rates, "failed": fail, "usAlerts": alerts}
+    with open(TARIFF_FILE, "w", encoding="utf-8") as fp:
+        json.dump(out, fp, ensure_ascii=False, separators=(",", ":"))
+    print(f"關稅：更新 {len(rates)} 國，失敗 {fail}，美國新公告 {len(alerts)} 則")
+
+
 def main():
+    os.makedirs(OUT_DIR, exist_ok=True)
+    try:
+        update_tariffs()
+    except Exception as e:
+        print('關稅更新失敗（不影響出口資料）', e)
     os.makedirs(OUT_DIR, exist_ok=True)
     meta = read_json(os.path.join(OUT_DIR, "meta.json"), {})
     today = dt.date.today()
