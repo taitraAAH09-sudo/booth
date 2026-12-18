@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>台灣出口：賣什麼、賣去哪 V29</title>
+<title>台灣出口：賣什麼、賣去哪 V31</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
 <style>
 :root{--fg:#1f2328;--muted:#5d6670;--bg:#f6f7f9;--panel:#fff;--line:#e3e6ea;--accent:#0b5cad;--good:#c62828;--bad:#1a7f37;   /* 台灣習慣：紅漲、綠跌 */--hi:#fff6d6;
@@ -22,9 +22,9 @@ h1{font-size:26px;margin:0;font-weight:700}
 select{font:inherit;padding:5px 8px;border:1px solid var(--line);border-radius:6px;background:#fff}
 .layout{display:grid;grid-template-columns:minmax(0,1fr) 430px;gap:18px;align-items:start}
 @media (max-width:1100px){.layout{grid-template-columns:1fr}.side{position:static!important;max-height:none!important}}
-.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:18px}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:18px}@media(max-width:700px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;min-width:0}
-.k-l{font-size:13px;color:var(--muted)}.k-v{font-size:26px;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.3;word-break:keep-all}.k-s{font-size:13px;color:var(--muted)}
+.k-l{font-size:13px;color:var(--muted)}.k-v{font-size:26px;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.3;word-break:keep-all;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.k-s{font-size:13px;color:var(--muted)}
 .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr));gap:18px}
 h2{font-size:18px;margin:0}
 .sub{font-size:13px;color:var(--muted);margin:2px 0 10px}
@@ -102,12 +102,13 @@ footer p{margin:2px 0}
 .morebtn{cursor:pointer}
 .ttip{position:fixed;z-index:50;display:none;background:#fff;border:1px solid var(--line);box-shadow:0 6px 18px rgba(0,0,0,.15);border-radius:8px;padding:8px 10px;font-size:12.5px;max-width:380px;pointer-events:none}
 .ttip table,.tbox details table{border-collapse:collapse;margin:4px 0;width:100%}.ttip td,.tbox details td{padding:2px 6px;border-bottom:1px solid #f1f1f1}.ttip td.r,.tbox details td.r{text-align:right;color:#b26a00;font-weight:600}.ttip td.m,.ttip .m,.tbox details td.m{color:var(--muted);font-size:11.5px}.ttip tr.has td:first-child,.tbox details tr.has td:first-child{font-weight:700}
+.cmpT{width:100%;border-collapse:collapse;font-size:13px;margin-top:6px}.cmpT td,.cmpT th{padding:4px 8px;border-bottom:1px solid var(--line);text-align:right}.cmpT .n{text-align:left}.cmpT th{color:var(--muted);font-weight:500}
 </style>
 </head>
 <body>
 <div class="wrap">
   <header>
-    <h1>台灣出口：賣什麼、賣去哪<span class="ver">V29</span></h1>
+    <h1>台灣出口：賣什麼、賣去哪<span class="ver">V31</span></h1>
     <p class="lede" id="lede">資料載入中…</p>
     <p class="note" id="dataNote"></p>
     <div class="btns"><button class="btn" id="reload">↻ 重新讀取雲端</button><span id="kick"></span></div>
@@ -343,7 +344,7 @@ function render(){
   $('kTotal').textContent = yi(total);
   $('kPrev').textContent = prev>0 ? yi(prev) : '沒有資料';
   const kc=$('kChg'); kc.className='k-v '+(chg==null?'':(chg>=0?'good':'bad')); kc.textContent = chg==null?'—':(chg>=0?'+':'−')+fmt(Math.abs(chg))+'%';
-  $('kTopG').textContent = topG?topG.name:'—'; $('kTopGs').textContent = topG?pct(topG.v,total):'—';
+  $('kTopG').textContent = topG?(TOPSHORT[topG.name]||topG.name):'—'; $('kTopG').title = topG?topG.name:''; $('kTopGs').textContent = topG?pct(topG.v,total):'—';
   $('kTopC').textContent = topC?topC.name:'—'; $('kTopCs').textContent = topC?pct(topC.v,total):'—';
 
   // 貨品：大類圓餅
@@ -905,9 +906,6 @@ function openCountry(name){
     const xt = crossSum(ci, ids, D._xg['總計']) || ctot;
     rows.extra = Math.max(0, xt - d3.sum(rows,d=>d.v));
     const s1=el('div','sec'); s1.append(el('h3',null,'賣了什麼過去（點貨品，下方會跳出它的國家排名）')); side.append(s1);
-    const pie=el('div','pie'); s1.append(pie);
-    const pr = rows.slice(0,7).map(d=>({k:d.name,v:d.v})); pr.push({k:'其他',v:xt-d3.sum(pr,d=>d.v)});
-    drawPie(pie, pr.filter(d=>d.v>0).sort((a,b)=>b.v-a.v), xt, k=> D._xg[k]!=null ? openGood(k, name) : (k==='其他' ? openOther(name) : null));
     barList(s1, rows, xt, g=>openGood(g, name), 15, ()=>openOther(name));
   }
   trend(side, last24(i=> col ? D.countries.values[i][col.i] : (ci!=null?D.cross.values[ci][i][D._xg['總計']]:0)), '近 24 個月出口到 '+name);
@@ -979,12 +977,27 @@ function openOther(name){
   const rows = X.goods.map((g,gi)=>({name:g, v:sum(gi)})).filter(d=>/^\d+\./.test(d.name) && d.v>0)
     .map(d=>({...d, name:shortName(d.name)==='其他'?'雜項製品':shortName(d.name), click:false})).sort((a,b)=>b.v-a.v);
   const all = tot || d3.sum(rows,d=>d.v);
-  const p=el('p'); p.style.margin='8px 0 0'; p.append(el('span','big',amt(all)),'美元'); box.append(p);
-  box.append(el('div','box','右邊列表裡的「其他」，是財政部沒有逐國細拆的貨品。這裡改用財政部另一張表，把出口到 '+name+' 的全部東西按 19 大類分，讓你看「其他」大概落在哪幾類。上面已經列出的主要貨品（例如積體電路）也包含在對應的大類裡（例如「機械及電機設備」）。'));
-  const grid=el('div','gd'); box.append(grid); const left=el('div'), right=el('div'); grid.append(left,right);
-  const s=el('div','sec'); s.append(el('h3',null,'19 大類排名')); left.append(s); barList(s, rows, all, null, 19);
-  const pie=el('div','pie'); right.append(el('div','sec')); right.lastChild.append(el('h3',null,'占比')); right.append(pie);
-  drawPie(pie, rows.map(d=>({k:d.name,v:d.v})), all, null);
+  // 主要貨品各屬於哪一大類（用大類編號）；把它們扣掉，剩下的就是「其他」
+  const MAIN2CAT={1:['活、生鮮或冷藏、冷凍魚'],5:['汽油','航空用燃油','柴油','燃料油'],6:['丙烯','對－二甲苯','苯乙烯','乙二醇','晶圓(化學品)'],7:['丙烯腈-丁二烯-苯乙烯(ABS)共聚合物','橡膠輪胎'],15:['鐵或非合金鋼及其製品','不銹鋼及其製品','鋼鐵製螺釘、螺栓及類似製品'],16:['造紙及印刷機械','紡織用機械','金屬加工工具機','工具機之零附件','手提工具','自動資料處理機及其附屬單元','電腦之零附件','塑橡膠加工機','未列名具有特殊功能之機械','工業機器人(不含第8428節之工業用機器人)','滾珠、滾子軸承及傳動軸','半導體設備','電動機及發電機(組)','原電池、原電池組及蓄電池','手機','交換器及路由器','手機及網通產品之零件','儲存媒體','液晶製平面顯示模組(無驅動器或控制電路)','液晶指示器','電子零組件(不含積體電路)','積體電路'],17:['小客車','機動車輛之零附件','自行車','摩托車、自行車之零附件','飛機及其零件','船舶'],18:['偏光板','隱形眼鏡','鏡頭']};
+  const xc=D._xc[name];
+  // 只扣右邊列表「看得到」的前 15 名，這樣跟右邊的「其他」對得起來
+  const shown = new Set(xc==null?[]:D.cross.goods.map((g,gi)=>({g, v:crossSum(xc,ids,gi)})).filter(d=>d.g!=='總計'&&!CHILD[d.g]&&d.v>0).sort((a,b)=>b.v-a.v).slice(0,15).map(d=>d.g));
+  const mainSum = gs => xc==null ? 0 : d3.sum(gs.filter(g=>shown.has(g)), g=> D._xg[g]!=null ? crossSum(xc, ids, D._xg[g]) : 0);
+  const full = X.goods.map((g,gi)=>({raw:g, v:sum(gi)})).filter(d=>/^\d+\./.test(d.raw));
+  const oth = full.map(d=>{ const n=+d.raw.split('.')[0]; const m=Math.min(d.v, mainSum(MAIN2CAT[n]||[])); const nm=shortName(d.raw)==='其他'?'雜項製品':shortName(d.raw);
+      return {name:nm, v:Math.max(0,d.v-m), all:d.v, main:m, items:(MAIN2CAT[n]||[]).filter(g=>D._xg[g]!=null && xc!=null && crossSum(xc,ids,D._xg[g])>0), click:false}; })
+    .filter(d=>d.v>0.005).sort((a,b)=>b.v-a.v);
+  const othTot = d3.sum(oth,d=>d.v);
+  const p=el('p'); p.style.margin='8px 0 0'; p.append('全部出口 ', el('span','big',amt(all)),'美元，其中「其他」約 ', el('b',null,amt(othTot)+'美元')); box.append(p);
+  box.append(el('div','box','右邊列表的「其他」，是財政部沒有逐國細拆、沒列在主要貨品裡的東西。這裡用財政部另一張「國家 × 19 大類」的表，把每一大類扣掉右邊列表已經列出的前 15 名貨品，剩下的就是「其他」大概的組成（數字會跟右邊差一點，因為兩張表各自四捨五入）。'));
+  const s=el('div','sec'); s.append(el('h3',null,'「其他」大概是這些（大類 − 已列出的主要貨品）')); box.append(s); barList(s, oth, othTot, null, 19);
+  // 對照表：每一大類 = 已列出的主要貨品 + 其他
+  const dt=el('details','note'); dt.append(el('summary',null,'對照：每一大類全部有多少、已經列出多少'));
+  const tb=el('table','cmpT'); tb.innerHTML='<tr><th class="n">大類</th><th>全部</th><th>已列出的主要貨品</th><th>其他</th></tr>';
+  full.map(d=>{ const o=oth.find(x=>x.all===d.v && x.name===(shortName(d.raw)==='其他'?'雜項製品':shortName(d.raw))); return {d,o}; })
+    .filter(z=>z.d.v>0).sort((a,b)=>b.d.v-a.d.v).forEach(({d,o})=>{ const n=+d.raw.split('.')[0]; const m=Math.min(d.v, mainSum(MAIN2CAT[n]||[]));
+      const tr=el('tr'); tr.append(el('td','n', shortName(d.raw)==='其他'?'雜項製品':shortName(d.raw)), el('td',null,amt(d.v)), el('td',null, m>0?amt(m):'—'), el('td',null, amt(Math.max(0,d.v-m)))); tb.append(tr); });
+  dt.append(tb); box.append(dt);
   box.scrollIntoView({behavior:'smooth', block:'start'});
 }
 function openGood(name, from){
