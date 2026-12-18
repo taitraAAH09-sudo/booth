@@ -394,7 +394,7 @@ def us_alerts(since):
     hits = []
     for d in r.json().get("results", []):
         t = d.get("title", "")
-        if re.search(r"301|232|tariff|duty|duties|Reciprocal", t, re.I):
+        if re.search(r"Section 301|Section 232|Reciprocal", t, re.I) and not re.search(r"Antidumping|Countervailing", t, re.I):
             hits.append({"date": d.get("publication_date"), "title": t, "url": d.get("html_url")})
     return hits
 
@@ -405,24 +405,33 @@ def update_tariffs():
     if not os.path.exists(US_FILE):
         with open(US_FILE, "w", encoding="utf-8") as fp:
             json.dump(US_DEFAULT, fp, ensure_ascii=False, indent=1)
-    if old.get("checked", "")[:7] == month and not os.environ.get("FULL"):
+    if old.get("checked", "")[:7] == month and not old.get("failed") and not os.environ.get("FULL"):
         print("關稅：這個月已經更新過")
         return
-    rates, fail = dict(old.get("rates", {})), []
+    rates, fail, why = dict(old.get("rates", {})), [], {}
+    hdr = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36",
+           "Accept": "application/pdf,*/*", "Accept-Language": "en-US,en;q=0.9",
+           "Referer": "https://www.wto.org/english/res_e/publications_e/world_tariff_profiles25_e.htm"}
     for c in WTO_CODES:
         try:
-            r = requests.get(WTO_URL.format(c), timeout=60, headers={"User-Agent": "Mozilla/5.0"})
-            r.raise_for_status()
+            r = requests.get(WTO_URL.format(c), timeout=60, headers=hdr)
+            if r.status_code != 200 or not r.content[:5] == b"%PDF-":
+                why[c] = f"HTTP {r.status_code} {r.headers.get('content-type', '')} {r.content[:60]!r}"
+                fail.append(c)
+                continue
             v = parse_wto_pdf(r.content)
             if v:
                 rates["EU" if c == "E28" else c] = v
             else:
+                why[c] = "讀得到 PDF 但看不懂表格"
                 fail.append(c)
         except Exception as e:
-            print("WTO", c, e)
+            why[c] = repr(e)[:200]
             fail.append(c)
         time.sleep(1)
     alerts = old.get("usAlerts", [])
+    alerts = [x for x in alerts if re.search(r"Section 301|Section 232|Reciprocal", x.get("title", ""), re.I)
+              and not re.search(r"Antidumping|Countervailing", x.get("title", ""), re.I)]
     try:
         since = old.get("checked", "2026-12-01")[:10]
         new = us_alerts(since)
@@ -431,7 +440,8 @@ def update_tariffs():
     except Exception as e:
         print("聯邦公報查詢失敗", e)
     now = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
-    out = {"checked": now, "source": "WTO World Tariff Profiles（每年更新）", "groups": WTO_GROUPS,
+    ok = len(fail) < len(WTO_CODES) / 2
+    out = {"checked": now if ok else old.get("checked", ""), "lastTry": now, "why": why, "source": "WTO World Tariff Profiles（每年更新）", "groups": WTO_GROUPS,
            "rates": rates, "failed": fail, "usAlerts": alerts}
     with open(TARIFF_FILE, "w", encoding="utf-8") as fp:
         json.dump(out, fp, ensure_ascii=False, separators=(",", ":"))
