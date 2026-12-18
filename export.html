@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>台灣出口：賣什麼、賣去哪 V26</title>
+<title>台灣出口：賣什麼、賣去哪 V27</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
 <style>
 :root{--fg:#1f2328;--muted:#5d6670;--bg:#f6f7f9;--panel:#fff;--line:#e3e6ea;--accent:#0b5cad;--good:#c62828;--bad:#1a7f37;   /* 台灣習慣：紅漲、綠跌 */--hi:#fff6d6;
@@ -107,7 +107,7 @@ footer p{margin:2px 0}
 <body>
 <div class="wrap">
   <header>
-    <h1>台灣出口：賣什麼、賣去哪<span class="ver">V26</span></h1>
+    <h1>台灣出口：賣什麼、賣去哪<span class="ver">V27</span></h1>
     <p class="lede" id="lede">資料載入中…</p>
     <p class="note" id="dataNote"></p>
     <div class="btns"><button class="btn" id="reload">↻ 重新讀取雲端</button><span id="kick"></span></div>
@@ -814,7 +814,7 @@ const FTA0={'新加坡':1,'紐西蘭':1};
 let US_T={general:10,next:15,steel:50,autoParts:15,updated:'2026-12-18'}, TAR_META=null;
 async function loadTariffs(){
   for(const b of CLOUD_BASES){ try{
-    const t=await getJSON(b+'tariffs.json'); if(t&&t.rates){ Object.entries(t.rates).forEach(([k,v])=>{ if(Array.isArray(v)&&v.length===13&&v.filter(x=>x!=null).length>=10) TG_RAW[k]=v.map((x,i)=>x==null?(TG_RAW[k]||[])[i]:x); }); TAR_META=t; }
+    const t=await getJSON(b+'tariffs.json'); if(t&&t.rates&&Object.keys(t.rates).length&&t.checked){ Object.entries(t.rates).forEach(([k,v])=>{ if(Array.isArray(v)&&v.length===13&&v.filter(x=>x!=null).length>=10) TG_RAW[k]=v.map((x,i)=>x==null?(TG_RAW[k]||[])[i]:x); }); TAR_META=t; }
     try{ const u=await getJSON(b+'tariff_us.json'); if(u&&u.general!=null){ US_T={...US_T,...u}; } }catch(e){}
     if(TARIFF['美國']) TARIFF['美國'].r=US_T.general;
     return; }catch(e){} }
