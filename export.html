@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>台灣出口：賣什麼、賣去哪 V27</title>
+<title>台灣出口：賣什麼、賣去哪 V29</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
 <style>
 :root{--fg:#1f2328;--muted:#5d6670;--bg:#f6f7f9;--panel:#fff;--line:#e3e6ea;--accent:#0b5cad;--good:#c62828;--bad:#1a7f37;   /* 台灣習慣：紅漲、綠跌 */--hi:#fff6d6;
@@ -107,7 +107,7 @@ footer p{margin:2px 0}
 <body>
 <div class="wrap">
   <header>
-    <h1>台灣出口：賣什麼、賣去哪<span class="ver">V27</span></h1>
+    <h1>台灣出口：賣什麼、賣去哪<span class="ver">V29</span></h1>
     <p class="lede" id="lede">資料載入中…</p>
     <p class="note" id="dataNote"></p>
     <div class="btns"><button class="btn" id="reload">↻ 重新讀取雲端</button><span id="kick"></span></div>
@@ -430,7 +430,7 @@ function drawBranch(box, ctry, conts, total){
   lab.append('tspan').attr('class','nm').style('font-weight',d=>d.depth<2?700:500).text(d=>d.data.name);
   lab.append('tspan').attr('class','vv').attr('dx',6).style('fill','var(--muted)').style('font-variant-numeric','tabular-nums')
     .text(d=> d.depth===0 ? amt(d.data.v)+'' : (narrow ? pct(d.data.v,total) : amt(d.data.v)+'・'+pct(d.data.v,total)));
-  lab.filter(d=>d.data.kind==='ctry' && tariffOf(d.data.full)).append('tspan').attr('class','tf').attr('dx',6).style('fill','#b26a00').style('font-size','11px').text(d=>'稅 '+fmt(tariffEst(d.data.full, idx(period)).t.r)+'%').style('cursor','help').each(function(d){ bindTariffTip(this, d.data.full); });
+  lab.filter(d=>d.data.kind==='ctry' && tariffOf(d.data.full)).append('tspan').attr('class','tf').attr('dx',6).style('fill','#b26a00').style('font-size','11px').text(d=>'最高稅 '+fmt(tfMax(d.data.full, idx(period)))+'%').style('cursor','help').each(function(d){ bindTariffTip(this, d.data.full); });
   if(narrow) lab.filter(d=>d.depth===0).remove();
   // 每欄文字放不下就先拿掉金額、再縮短名稱
   lab.filter(d=>d.depth>0).each(function(d){
@@ -555,9 +555,9 @@ function drawRank(){
   // 國家
   const cs=D._cmap.filter(x=>x.type==='ctry' && !/其他/.test(x.name)).map(x=>({name:x.name, v:sumIdx(D.countries.values, ids, x.i), p: same?sumIdx(D.countries.values,pids,x.i):0})).sort((a,b)=>b.v-a.v).slice(0,30);
   const c1=el('div'); c1.append(el('h3',null,'國家前 30 名'));
-  let t=el('table'); t.innerHTML='<tr><th>#</th><th class="n">國家</th><th>金額</th><th>占比</th><th>比去年</th><th>關稅（參考）</th></tr>';
+  let t=el('table'); t.innerHTML='<tr><th>#</th><th class="n">國家</th><th>金額</th><th>占比</th><th>比去年</th><th>關稅：台灣貨最高（移過去看各類）</th></tr>';
   cs.forEach((r,i)=>{ const tr=el('tr','click'); const tf=tariffOf(r.name);
-    tr.append(el('td',null,i+1), el('td','n',r.name), el('td',null,amt(r.v)), el('td',null,pct(r.v,total)), yoCell(same?yo(r.v,r.p):null), el('td','tfc', tf? fmt(tariffEst(r.name,ids).t.r)+'%':'—'));
+    tr.append(el('td',null,i+1), el('td','n',r.name), el('td',null,amt(r.v)), el('td',null,pct(r.v,total)), yoCell(same?yo(r.v,r.p):null), el('td','tfc', tf? tfCell(r.name,ids):'—'));
     if(tf){ const td=tr.lastChild; td.style.cursor='help'; bindTariffTip(td, r.name); }
     tr.onclick=()=>{ openCountry(r.name); $('side').scrollIntoView({behavior:'smooth',block:'start'}); flash($('side')); }; t.append(tr); });
   c1.append(t, el('div','note','關稅：美國是專對台灣的稅率，其他是該國對各國的平均稅率；點國家看粗估要繳多少。')); wrap.append(c1);
@@ -863,13 +863,20 @@ function tariffTipHTML(name){
   s+='<div class="m">'+label(period)+'；稅率：WTO 2025 年各國各類平均</div>';
   return s;
 }
+// 表格那格：一般稅率；台灣真的有賣、而且稅率更高的類別，另外寫「最高 X%」
+function tfMax(name, ids){ const e=tariffEst(name, ids); if(!e) return null; const hi=(e.groups||[]).filter(g=>g.v>0&&g.rate!=null).sort((a,b)=>b.rate-a.rate)[0]; return Math.max(e.t.r, hi?hi.rate:0); }
+function tfCell(name, ids){
+  const e=tariffEst(name, ids); if(!e) return '—';
+  const hi=(e.groups||[]).filter(g=>g.v>0 && g.rate!=null).sort((a,b)=>b.rate-a.rate)[0];
+  return hi && hi.rate>=e.t.r+3 ? '最高 '+fmt(hi.rate)+'%｜一般 '+fmt(e.t.r)+'%' : fmt(Math.max(e.t.r, hi?hi.rate:0))+'%';
+}
 function bindTariffTip(node, name){ node.addEventListener('pointermove',ev=>TT.show(ev, tariffTipHTML(name))); node.addEventListener('pointerleave',()=>TT.hide()); }
 function tariffBox(side, name){
   const e=tariffEst(name, idx(period)); const s=el('div','sec');
   s.append(el('h3',null,'他們對台灣貨課多少關稅（參考）'));
   if(!e){ s.append(el('div','note','這個國家還沒整理關稅資料。')); side.append(s); return; }
   const b=el('div','tbox');
-  const r1=el('div','trow'); r1.append(el('span','tk', e.t.us?'目前稅率':'一般關稅約'), el('b','tv', fmt(e.t.r)+'%'), el('span','note', e.t.us?'（專對台灣，滑鼠移過來看各類）':'（該國對各國平均，滑鼠移過來看各類）')); bindTariffTip(r1, name); r1.style.cursor='help'; b.append(r1);
+  const r1=el('div','trow'); r1.append(el('span','tk', e.t.us?'目前稅率':'一般關稅約'), el('b','tv', fmt(e.t.r)+'%'), el('span','note', e.t.us?'（專對台灣，滑鼠移過來看各類）':'（該國對各國平均，滑鼠移過來看各類）')); bindTariffTip(r1, name); r1.style.cursor='help'; { const mx=tfMax(name, idx(period)); if(mx!=null && mx>=e.t.r+3){ const hi=e.groups.filter(g=>g.v>0&&g.rate===mx)[0]; const r0=el('div','trow'); r0.append(el('span','tk','台灣貨最高稅率'), el('b','tv', fmt(mx)+'%'), el('span','note','（'+(hi?hi.nm:'')+'）')); b.append(r0);} } b.append(r1);
   const r2=el('div','trow'); r2.append(el('span','tk','電子類（大多免稅）'), el('span','tv2', amt(e.ict)+'美元'), el('span','note','占 '+pct(e.ict,e.tot))); b.append(r2);
   const r3=el('div','trow'); r3.append(el('span','tk','其他要課稅的'), el('span','tv2', amt(e.taxable)+'美元')); b.append(r3);
   const r4=el('div','trow big2'); r4.append(el('span','tk','粗估要繳關稅'), el('b','tv', '約 '+amt(e.est)+'美元'), el('span','note','（各類貨品金額 × 各類稅率加起來）')); b.append(r4);
