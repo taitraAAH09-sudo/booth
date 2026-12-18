@@ -448,12 +448,226 @@ def update_tariffs():
     print(f"關稅：更新 {len(rates)} 國，失敗 {fail}，美國新公告 {len(alerts)} 則")
 
 
+# ===== 經貿解析（主要市場）：每個月更新一次 =====
+# 1) 台灣從各國進口（財政部 i8111，codlst1=01 是進口）→ 算雙邊貿易、順差逆差
+# 2) 各市場從哪些國家進口最多、台灣排第幾（聯合國 Comtrade 月資料，台灣在裡面的代碼是 490）
+# 3) 總經：IMF 經濟成長率、通膨（含預測）
+# 4) 匯率：美元、新台幣對當地貨幣，跟一年前比
+MARKETS_FILE = os.path.join(OUT_DIR, "markets.json")
+MKT = {  # 中文名: (Comtrade 代碼, ISO3, 貨幣)
+    "美國": (842, "USA", "usd"), "中國大陸": (156, "CHN", "cny"), "香港": (344, "HKG", "hkd"),
+    "新加坡": (702, "SGP", "sgd"), "日本": (392, "JPN", "jpy"), "南韓": (410, "KOR", "krw"),
+    "越南": (704, "VNM", "vnd"), "馬來西亞": (458, "MYS", "myr"), "墨西哥": (484, "MEX", "mxn"),
+    "泰國": (764, "THA", "thb"), "荷蘭": (528, "NLD", "eur"), "德國": (276, "DEU", "eur"),
+    "印度": (699, "IND", "inr"), "菲律賓": (608, "PHL", "php"), "澳大利亞": (36, "AUS", "aud"),
+    "印尼": (360, "IDN", "idr"), "加拿大": (124, "CAN", "cad"), "英國": (826, "GBR", "gbp"),
+    "土耳其": (792, "TUR", "try"), "阿拉伯聯合大公國": (784, "ARE", "aed"), "法國": (251, "FRA", "eur"),
+    "義大利": (380, "ITA", "eur"), "沙烏地阿拉伯": (682, "SAU", "sar"), "以色列": (376, "ISR", "ils"),
+    "巴西": (76, "BRA", "brl"), "波蘭": (616, "POL", "pln"), "匈牙利": (348, "HUN", "huf"),
+    "捷克": (203, "CZE", "czk"), "愛爾蘭": (372, "IRL", "eur"), "西班牙": (724, "ESP", "eur"),
+    "瑞士": (757, "CHE", "chf"), "紐西蘭": (554, "NZL", "nzd"), "柬埔寨": (116, "KHM", "khr"),
+    "孟加拉": (50, "BGD", "bdt"), "南非": (710, "ZAF", "zar"), "比利時": (56, "BEL", "eur"),
+}
+ALWAYS = ["土耳其"]     # 駐處所在，一定要有
+TOP_N = 20
+PARTNER_ZH = {0: "全球", 490: "台灣", 156: "中國大陸", 842: "美國", 392: "日本", 410: "南韓", 276: "德國", 344: "香港",
+              702: "新加坡", 704: "越南", 458: "馬來西亞", 764: "泰國", 360: "印尼", 608: "菲律賓", 699: "印度",
+              484: "墨西哥", 124: "加拿大", 826: "英國", 251: "法國", 380: "義大利", 528: "荷蘭", 56: "比利時",
+              724: "西班牙", 757: "瑞士", 616: "波蘭", 203: "捷克", 348: "匈牙利", 372: "愛爾蘭", 792: "土耳其",
+              643: "俄羅斯", 682: "沙烏地阿拉伯", 784: "阿聯", 36: "澳大利亞", 554: "紐西蘭", 76: "巴西",
+              710: "南非", 376: "以色列", 818: "埃及", 368: "伊拉克", 364: "伊朗", 398: "哈薩克", 40: "奧地利",
+              752: "瑞典", 208: "丹麥", 246: "芬蘭", 578: "挪威", 620: "葡萄牙", 300: "希臘", 642: "羅馬尼亞",
+              100: "保加利亞", 703: "斯洛伐克", 705: "斯洛維尼亞", 191: "克羅埃西亞", 116: "柬埔寨", 50: "孟加拉",
+              586: "巴基斯坦", 144: "斯里蘭卡", 104: "緬甸", 418: "寮國", 634: "卡達", 414: "科威特", 512: "阿曼",
+              48: "巴林", 32: "阿根廷", 152: "智利", 170: "哥倫比亞", 604: "秘魯", 566: "奈及利亞", 12: "阿爾及利亞",
+              504: "摩洛哥", 788: "突尼西亞", 804: "烏克蘭", 112: "白俄羅斯", 860: "烏茲別克", 31: "亞塞拜然",
+              268: "喬治亞", 51: "亞美尼亞", 97: "歐盟其他", 899: "未列明地區", 838: "自由區"}
+CT = "https://comtradeapi.un.org/public/v1"
+
+
+def _ym_add(ym, k):
+    y, m = int(ym[:4]), int(ym[4:])
+    m += k
+    while m <= 0:
+        m += 12
+        y -= 1
+    while m > 12:
+        m -= 12
+        y += 1
+    return f"{y}{m:02d}"
+
+
+def ct_get(path, params, tries=3):
+    for i in range(tries):
+        try:
+            r = requests.get(CT + path, params=params, timeout=90, headers={"User-Agent": "Mozilla/5.0"})
+            if r.status_code == 429:
+                time.sleep(20 * (i + 1))
+                continue
+            r.raise_for_status()
+            return r.json()
+        except Exception as e:  # noqa: BLE001
+            print("  Comtrade", path, e)
+            time.sleep(8 * (i + 1))
+    return None
+
+
+def ct_partners(rep, period):
+    """某國某月從各國進口多少（美元）→ {夥伴代碼: 金額}"""
+    j = ct_get("/preview/C/M/HS", {"reporterCode": rep, "period": period, "cmdCode": "TOTAL",
+                                     "flowCode": "M", "customsCode": "C00", "motCode": "0"})
+    out = {}
+    for d in (j or {}).get("data") or []:
+        try:
+            if d.get("partner2Code") not in (0, None):
+                continue
+            out[int(d["partnerCode"])] = out.get(int(d["partnerCode"]), 0) + float(d.get("primaryValue") or 0)
+        except Exception:  # noqa: BLE001
+            pass
+    return out
+
+
+def comtrade_block(rep):
+    """找這個國家在 Comtrade 最近有資料的 3 個月，算各進口來源國的排名（跟去年同期比）"""
+    now = dt.datetime.now(dt.timezone.utc)
+    ym = f"{now.year}{now.month:02d}"
+    latest, first = None, None
+    for k in range(2, 16):                      # 往回找：最近 2～15 個月內最新有資料的那個月
+        per = _ym_add(ym, -k)
+        first = ct_partners(rep, per)
+        time.sleep(1.5)
+        if first.get(0, 0) > 0:
+            latest = per
+            break
+    if not latest:
+        return None
+    pers = [_ym_add(latest, -i) for i in range(3)]
+    cur, prev = {}, {}
+    for i, p in enumerate(pers):
+        a = first if i == 0 else ct_partners(rep, p)
+        if i:
+            time.sleep(1.5)
+        b = ct_partners(rep, _ym_add(p, -12))
+        time.sleep(1.5)
+        for k, v in a.items():
+            cur[k] = cur.get(k, 0) + v
+        for k, v in b.items():
+            prev[k] = prev.get(k, 0) + v
+    world = cur.get(0) or sum(v for k, v in cur.items() if k != 0)
+    if not world:
+        return None
+    skip = {0, 899, 838, 97}
+    rank = sorted([(k, v) for k, v in cur.items() if k not in skip and v > 0], key=lambda x: -x[1])
+    rows = []
+    for i, (k, v) in enumerate(rank):
+        if i < 10 or k in (490, 156, 392, 410, 842, 276):
+            rows.append({"code": k, "name": PARTNER_ZH.get(k, str(k)), "rank": i + 1, "v": round(v / 1e6, 1),
+                         "prev": round(prev.get(k, 0) / 1e6, 1), "share": round(v / world * 100, 2)})
+    tw_rank = next((i + 1 for i, (k, _) in enumerate(rank) if k == 490), None)
+    return {"from": pers[-1], "to": pers[0], "world": round(world / 1e6, 1),
+            "worldPrev": round((prev.get(0) or 0) / 1e6, 1), "twRank": tw_rank, "partners": len(rank), "rows": rows}
+
+
+def update_markets(data):
+    old = read_json(MARKETS_FILE, {})
+    month = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m")
+    if (old.get("checked", "")[:7] == month and old.get("dataMonth") == data["months"][-1]
+            and not old.get("todo") and not os.environ.get("FULL")):
+        print("經貿解析：這個月已經更新過")
+        return
+    # 前 N 大市場：用最近 12 個月台灣出口排
+    names, vals = data["countries"]["names"], data["countries"]["values"][-12:]
+    tot = {n: sum(r[i] or 0 for r in vals) for i, n in enumerate(names)}
+    top = [n for n in sorted(tot, key=lambda n: -tot[n]) if n in MKT][:TOP_N]
+    for n in ALWAYS:
+        if n not in top:
+            top.append(n)
+    out = {"markets": top, "imports": {}, "comtrade": dict(old.get("comtrade", {})), "macro": {}, "fx": {}}
+    todo = []
+    # 1) 台灣從各國進口（最近 36 個月）
+    try:
+        end = data["months"][-1]
+        st = _ym_add(end.replace("-", ""), -35)
+        roc = lambda yyyymm: f"{int(yyyymm[:4]) - 1911}{yyyymm[4:]}"
+        html = get(dict(sys="220", ym=roc(st), ymt=roc(end.replace("-", "")), kind="21", type="1", cycle="1",
+                        outmode="0", compmode="00", outkind="1", utf="1", funid="i8111", fld0="1",
+                        codlst0="1" * 300, codlst1="01"), fatal=False)
+        if html:
+            inames, idata = parse_simple(html)
+            inames = [n.split("/")[0].strip() for n in inames]
+            ms = sorted(idata)
+            out["imports"] = {"months": ms, "values": {n: [round((idata[m][i] or 0) / 1000, 2) for m in ms]
+                                                       for i, n in enumerate(inames) if n in top}}  # 百萬美元
+        else:
+            todo.append("imports")
+    except Exception as e:  # noqa: BLE001
+        print("進口資料失敗", e)
+        todo.append("imports")
+    # 2) Comtrade
+    for n in top:
+        try:
+            b = comtrade_block(MKT[n][0])
+            if b:
+                out["comtrade"][n] = b
+            else:
+                todo.append("ct:" + n)
+        except Exception as e:  # noqa: BLE001
+            print("Comtrade", n, e)
+            todo.append("ct:" + n)
+    # 3) IMF
+    try:
+        for ind, key in (("NGDP_RPCH", "gdp"), ("PCPIPCH", "cpi")):
+            j = requests.get(f"https://www.imf.org/external/datamapper/api/v1/{ind}", timeout=90).json()
+            vals_ = j.get("values", {}).get(ind, {})
+            for n in top:
+                iso = MKT[n][1]
+                if iso in vals_:
+                    out["macro"].setdefault(n, {})[key] = {y: vals_[iso][y] for y in vals_[iso] if y >= "2023"}
+    except Exception as e:  # noqa: BLE001
+        print("IMF 失敗", e)
+        todo.append("imf")
+    # 4) 匯率（每 1 美元 = 多少當地貨幣；一年前同一天）
+    try:
+        def rates(day):
+            for u in (f"https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@{day}/v1/currencies/usd.json",
+                      f"https://{day}.currency-api.pages.dev/v1/currencies/usd.json"):
+                try:
+                    r = requests.get(u, timeout=60)
+                    if r.ok:
+                        return r.json().get("usd", {})
+                except Exception:  # noqa: BLE001
+                    pass
+            return {}
+        today = dt.date.today()
+        now_r, ago_r = rates("latest"), rates((today - dt.timedelta(days=365)).isoformat())
+        for n in top:
+            c = MKT[n][2]
+            if c in now_r:
+                out["fx"][n] = {"cur": c.upper(), "now": now_r[c], "ago": ago_r.get(c),
+                                "twdNow": now_r.get("twd"), "twdAgo": ago_r.get("twd")}
+    except Exception as e:  # noqa: BLE001
+        print("匯率失敗", e)
+        todo.append("fx")
+    out["checked"] = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
+    out["todo"] = todo
+    out["dataMonth"] = data["months"][-1]
+    with open(MARKETS_FILE, "w", encoding="utf-8") as fp:
+        json.dump(out, fp, ensure_ascii=False, separators=(",", ":"))
+    print(f"經貿解析：{len(top)} 個市場，Comtrade {len(out['comtrade'])} 國，待補 {todo}")
+
+
 def main():
     os.makedirs(OUT_DIR, exist_ok=True)
     try:
         update_tariffs()
     except Exception as e:
         print('關稅更新失敗（不影響出口資料）', e)
+    try:
+        _d = read_json(os.path.join(OUT_DIR, "export_data.json"), None)
+        if _d and _d.get("months"):
+            update_markets(_d)
+    except Exception as e:  # noqa: BLE001
+        print('經貿解析更新失敗（不影響出口資料）', e)
     os.makedirs(OUT_DIR, exist_ok=True)
     meta = read_json(os.path.join(OUT_DIR, "meta.json"), {})
     today = dt.date.today()
@@ -498,6 +712,10 @@ def main():
         json.dump(data, fp, ensure_ascii=False, separators=(",", ":"))
     with open(os.path.join(OUT_DIR, "meta.json"), "w", encoding="utf-8") as fp:
         json.dump({"updated": now, "lastMonth": months[-1], "fullAt": now}, fp, ensure_ascii=False)
+    try:
+        update_markets(data)          # 新月份進來 → 經貿解析也跟著補
+    except Exception as e:  # noqa: BLE001
+        print('經貿解析更新失敗（不影響出口資料）', e)
     write_health(f"重抓完成：{months[0]}～{months[-1]}（" + "、".join(reasons) + "）", True)
     print(f"完成：{months[0]} 到 {months[-1]}，{len(xc)} 個國家/地區 × {len(xg)} 項細分類")
 
