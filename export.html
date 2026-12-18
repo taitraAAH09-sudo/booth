@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>台灣出口：賣什麼、賣去哪 V36</title>
+<title>台灣出口：賣什麼、賣去哪 V37</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
 <style>
 :root{--fg:#1f2328;--muted:#5d6670;--bg:#f6f7f9;--panel:#fff;--line:#e3e6ea;--accent:#0b5cad;--good:#c62828;--bad:#1a7f37;   /* 台灣習慣：紅漲、綠跌 */--hi:#fff6d6;
@@ -118,7 +118,7 @@ footer p{margin:2px 0}
 <div class="wrap">
   <header style="position:relative">
     <button id="mkTop" class="mkTop" type="button">📊 各國經貿解析</button>
-    <h1>台灣出口：賣什麼、賣去哪<span class="ver">V36</span></h1>
+    <h1>台灣出口：賣什麼、賣去哪<span class="ver">V37</span></h1>
     <p class="lede" id="lede">資料載入中…</p>
     <p class="note" id="dataNote"></p>
     <div class="btns"><button class="btn" id="reload">↻ 重新讀取雲端</button><span id="kick"></span></div>
@@ -913,7 +913,7 @@ function cloudHealth(){
   if(run) items.push([run.ok===false?'bad':'ok','最近一次雲端執行', tw8(run.t)+'　'+(run.ok===false?'❌ ':'✅ ')+run.note]);
   else items.push(['warn','最近一次雲端執行','還沒有紀錄']);
   if(META) items.push(['ok','出口資料（財政部）','資料到 '+label(META.lastMonth)+'；'+tw8(META.updated)+' 更新']);
-  if(MKTS){ const td=MKTS.todo||[]; items.push([td.length?'warn':'ok','經貿解析（進口、聯合國、IMF、匯率）', tw8(MKTS.checked)+' 更新'+(td.length?'；還沒抓到：'+td.map(TODO_ZH).join('、')+'（雲端每次檢查會再試）':'；全部抓到')]); }
+  if(MKTS){ const td=MKTS.todo||[]; items.push([td.length?'warn':'ok','經貿解析（進口、聯合國、IMF、匯率）', tw8(MKTS.checked)+' 更新'+(td.length?'；還沒抓到：'+td.map(TODO_ZH).join('、')+'（雲端每次檢查會再試）':'；全部抓到')+((MKTS.nodata||[]).length?'；聯合國還沒有這些國家的近期資料：'+MKTS.nodata.join('、')+'（下個月再看）':'')]); }
   else items.push(['warn','經貿解析（進口、聯合國、IMF、匯率）','雲端還沒產生過']);
   if(TAR_META){ const f=TAR_META.failed||[]; items.push([f.length>3?'warn':'ok','關稅（WTO）', tw8(TAR_META.checked)+' 更新；'+Object.keys(TAR_META.rates||{}).length+' 國抓到'+(f.length?'，'+f.length+' 國沒抓到（用內建數字）':'')]); }
   else items.push(['warn','關稅（WTO）','用網頁內建數字（雲端還沒抓到）']);
