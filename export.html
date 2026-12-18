@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>台灣出口：賣什麼、賣去哪 V31</title>
+<title>台灣出口：賣什麼、賣去哪 V32</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
 <style>
 :root{--fg:#1f2328;--muted:#5d6670;--bg:#f6f7f9;--panel:#fff;--line:#e3e6ea;--accent:#0b5cad;--good:#c62828;--bad:#1a7f37;   /* 台灣習慣：紅漲、綠跌 */--hi:#fff6d6;
@@ -108,7 +108,7 @@ footer p{margin:2px 0}
 <body>
 <div class="wrap">
   <header>
-    <h1>台灣出口：賣什麼、賣去哪<span class="ver">V31</span></h1>
+    <h1>台灣出口：賣什麼、賣去哪<span class="ver">V32</span></h1>
     <p class="lede" id="lede">資料載入中…</p>
     <p class="note" id="dataNote"></p>
     <div class="btns"><button class="btn" id="reload">↻ 重新讀取雲端</button><span id="kick"></span></div>
@@ -990,7 +990,7 @@ function openOther(name){
   const othTot = d3.sum(oth,d=>d.v);
   const p=el('p'); p.style.margin='8px 0 0'; p.append('全部出口 ', el('span','big',amt(all)),'美元，其中「其他」約 ', el('b',null,amt(othTot)+'美元')); box.append(p);
   box.append(el('div','box','右邊列表的「其他」，是財政部沒有逐國細拆、沒列在主要貨品裡的東西。這裡用財政部另一張「國家 × 19 大類」的表，把每一大類扣掉右邊列表已經列出的前 15 名貨品，剩下的就是「其他」大概的組成（數字會跟右邊差一點，因為兩張表各自四捨五入）。'));
-  const s=el('div','sec'); s.append(el('h3',null,'「其他」大概是這些（大類 − 已列出的主要貨品）')); box.append(s); barList(s, oth, othTot, null, 19);
+  const s=el('div','sec'); s.append(el('h3',null,'「其他」'+amt(othTot)+'美元，大概是這些')); s.append(el('div','note','右邊列表最後一行「其他」'+amt(othTot)+'，在這裡拆開。% ＝ 占這 '+amt(othTot)+' 的比例（加起來 100%），不是占全部出口。')); box.append(s); barList(s, oth, othTot, null, 19);
   // 對照表：每一大類 = 已列出的主要貨品 + 其他
   const dt=el('details','note'); dt.append(el('summary',null,'對照：每一大類全部有多少、已經列出多少'));
   const tb=el('table','cmpT'); tb.innerHTML='<tr><th class="n">大類</th><th>全部</th><th>已列出的主要貨品</th><th>其他</th></tr>';
